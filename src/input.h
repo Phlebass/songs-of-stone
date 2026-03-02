@@ -1,0 +1,35 @@
+#ifndef INPUT_H
+#define INPUT_H
+
+#include <stdbool.h>
+
+// Move somewhere else?
+typedef enum game_state { GS_PLAY = 1, GS_LOOK = 2, GS_MENU = 3 } game_state;
+
+// the result is written in data
+// data[0] gives the action type
+// returns 1 if there actually is something to do
+bool process_input(game_state gs, int *data);
+
+typedef enum action_type {
+    CHANGE_STATE = 0,
+
+    // Actions for the play game state
+    PLAY_MOVE = 1,
+    PLAY_WAIT = 2,
+    PLAY_OPEN_MENU = 3,
+    PLAY_LOOK = 4,
+    PLAY_STAIRS = 5,
+
+    // Actions for the look game state
+    LOOK_MOVE = 21,
+    LOOK_SELECT = 22,
+    LOOK_EXIT = 23,
+
+    // Action for the move game state
+    MENU_LEAVE = 31,
+    MENU_CHANGE = 32,
+
+} action_type;
+
+#endif

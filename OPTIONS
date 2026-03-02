@@ -1,0 +1,17 @@
+# Options
+
+# movement
+mov_nn = k
+mov_ss = j
+mov_ee = l
+mov_ww = h
+mov_ne = u
+mov_nw = y
+mov_se = n
+mov_sw = b
+
+# other
+look   = x
+wait   = .
+up     = <
+down   = >
