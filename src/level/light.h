@@ -10,8 +10,8 @@ struct level;
 
 #define N_CHANNELS 3
 typedef enum light_channel {
-    CH_FOV = 0,
-    CH_LIGHT = 1,
+    CH_FOV    = 0,
+    CH_LIGHT  = 1,
     CH_STATIC = 2
 } light_channel;
 

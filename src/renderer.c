@@ -1,7 +1,7 @@
 #include "entity.h"
+#include "level/tile.h"
 #include "menu.h"
 #include "options.h"
-#include "tile.h"
 #include <stdio.h>
 
 #define FONT_PATH_R "res/fonts/SourceCodePro-Medium.ttf"
@@ -84,7 +84,11 @@ void draw_entity_description(entity e)
 {
     entity_type et = get_en_type(e);
     draw_char(et.letter, MENU_DEF_X, MENU_DEF_Y, et.color_bg, et.color_main, 1);
-    DrawTextEx(font_regular, et.description,
+
+    char string[40];
+    print_et_description(string, 40, e);
+
+    DrawTextEx(font_regular, string,
                (Vector2){MENU_DEF_X + opt_rend.grid_width * 2, MENU_DEF_Y},
                DEF_FONT_SIZE, 0, WHITE);
 }

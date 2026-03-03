@@ -9,9 +9,11 @@ struct log_handler {
     char messages[LOG_MAX_MESSAGES][LOG_MAX_CHARS];
 };
 
-struct log_handler *new_logger();
-void new_message(struct log_handler *lh, const char *mes);
-void get_last_message(char *s, struct log_handler);
-void get_messages(char *s, struct log_handler);
+// there is one global logger
+void new_message(const char *mes);
+void get_last_message(char *s);
+void get_messages(char *s);
+int get_show_log_counter();
+void decrement_show_log_counter();
 
 #endif

@@ -3,17 +3,11 @@
 #include "menu.h"
 #include "options.h"
 
-#if defined(PLATFORM_DESKTOP)
-#define GLSL_VERSION 330
-#else // PLATFORM_ANDROID, PLATFORM_WEB
-#define GLSL_VERSION 100
-#endif
-
 entity *player;
 int offset_x = 0;
 int offset_y = 0;
 
-#define NUM_LEVELS 10
+#define NUM_LEVELS 4
 level *levels[NUM_LEVELS];
 
 #define MAP_W 30
@@ -22,7 +16,7 @@ level *levels[NUM_LEVELS];
 int main()
 {
     read_options();
-    struct screen_options opt = get_screen_options();
+    struct screen_options opt  = get_screen_options();
     struct key_options key_opt = get_key_options();
     srand(time(NULL));
     InitWindow(opt.width, opt.height, "Hello!");
@@ -34,17 +28,15 @@ int main()
 
     // ENGINE STUFF
     game_state gs = GS_PLAY;
+    // x and y of the look mode
     int look_x = 0, look_y = 0;
-    struct log_handler logger = {0, {{0}}};
-// turns until the log fades away
-#define SHOW_LOG_RESET 6
-    int show_log = SHOW_LOG_RESET;
+    // turns until the log fades away
     char curr_log[LOG_MAX_CHARS] = {};
-    new_message(&logger, "Hello and welcome!");
-    get_last_message(curr_log, logger);
+    new_message("Hello and welcome!");
+    get_last_message(curr_log);
 
     // MENU
-    menu *curr_menu = NULL;
+    menu *curr_menu  = NULL;
     menu *pause_menu = new_menu(
         20, 20, "Game paused\nh - help\np - previous messages\nq - quit");
     menu *inventory = new_menu(20, 20, "Empty Inventory");
@@ -68,24 +60,40 @@ int main()
     int action_data[ACTION_DATA_SIZE];
 
     // PLAYER
-    player = new_entity(0, 0, ET_PLAYER);
+    player        = new_entity(0, 0, ET_PLAYER);
     player->light = new_light_source(0, 0, 4.5, CH_LIGHT);
-    light_source *fov_source = new_light_source(0, 0, 50.0, CH_FOV);
+
+    // The FOV is the "targer" of the player
+    // this is a bit of a hack, there probably is a better way...
+    entity *player_fov = new_entity(0, 0, ET_SHADOW);
+    player_fov->light  = new_light_source(0, 0, 50.0, CH_FOV);
+    player->target     = player_fov;
 
     // LEVELS: generation and linking
-    levels[0] = generate_village(MAP_W, MAP_H, TILE_WALL_WOOD, TILE_GRASS,
-                                 TILE_FLOOR, player);
-    levels[1] =
-        generate_caves(MAP_W, MAP_H, TILE_WALL_STONE, TILE_DIRT, player);
-    levels[2] =
-        generate_dungeon(MAP_W, MAP_H, TILE_FLOOR, TILE_WALL_STONE, player);
+
+    levels[0] = generate_plains(MAP_W * 2, MAP_H * 2, TILE_GRASS, TILE_TREE);
+    //        generate_village(MAP_W, MAP_H, TILE_WALL_WOOD, TILE_GRASS,
+    //        TILE_FLOOR);
+    levels[1] = generate_cave_pont(MAP_W * 2, MAP_H * 2, TILE_WALL_STONE,
+                                   TILE_GRASS, TILE_WATER);
+    levels[2] = generate_caves(MAP_W, MAP_H, TILE_WALL_STONE, TILE_DIRT);
+    levels[3] = generate_dungeon(MAP_W, MAP_H, TILE_FLOOR, TILE_WALL_STONE);
+
+    // printing the levels to images
+    // char buffer[30];
+    // for (int i = 0; i < NUM_LEVELS; i++) {
+    //     if (levels[i] == NULL)
+    //         break;
+    //     sprintf(buffer, "exports/lev%d.png", i);
+    //     print_level(levels[i], buffer);
+    // }
 
     printf("levels are generated!\n");
 
     entity *stairs_up[NUM_LEVELS];
     entity *stairs_down[NUM_LEVELS];
-    for (int i = 0; i < 3; i++) {
-        stairs_up[i] = get_stairs_up(levels[i]);
+    for (int i = 0; i < NUM_LEVELS; i++) {
+        stairs_up[i]   = get_stairs_up(levels[i]);
         stairs_down[i] = get_stairs_down(levels[i]);
     }
 
@@ -105,17 +113,17 @@ int main()
     LINK_UP(1);
     LINK_DOWN(1);
     LINK_UP(2);
-    stairs_down[2]->t_target = (teleport_target){-1, 0, 0};
+    LINK_DOWN(2);
+    LINK_UP(3);
+    stairs_down[3]->t_target = (teleport_target){-1, 0, 0};
 
     printf("levels are linked together!\n");
 
     level *lev = levels[0];
 
     add_player(lev, player);
-    player->x = lev->spawn_x;
-    player->y = lev->spawn_y;
-    fov_source->x = player->x;
-    fov_source->y = player->y;
+    player->x        = lev->spawn_x;
+    player->y        = lev->spawn_y;
     player->light->x = player->x;
     player->light->y = player->y;
 
@@ -136,35 +144,28 @@ int main()
             case PLAY_MOVE:
                 dpx = action_data[1];
                 dpy = action_data[2];
-                e = get_entity_at(lev, player->x + dpx, player->y + dpy);
+                e   = get_entity_at(lev, player->x + dpx, player->y + dpy);
                 if (move_entity(player, lev, dpx, dpy)) {
                     player_acted = true;
-                    fov_source->x = player->x;
-                    fov_source->y = player->y;
                 } else if (e) {
-                    player_interact(e, player, &logger);
+                    player_interact(e, player);
                     player_acted = true;
-                    show_log = SHOW_LOG_RESET;
                 }
                 break;
             case PLAY_STAIRS:
                 e = get_entity_at(lev, player->x, player->y);
-                if ((e && action_data[1] == 0 && e->type == EN_STAIRS_UP) ||
-                    (e && action_data[1] == 1 && e->type == EN_STAIRS_DOWN)) {
+                if ((e && action_data[1] == 0 && e->type == ET_STAIRS_UP) ||
+                    (e && action_data[1] == 1 && e->type == ET_STAIRS_DOWN)) {
                     int tl = e->t_target.level;
                     if (tl < 0 || tl >= NUM_LEVELS) {
-                        new_message(&logger,
-                                    "These stairs don't lead anywhere.");
-                        show_log = SHOW_LOG_RESET;
+                        new_message("These stairs don't lead anywhere.");
                         break;
                     }
                     remove_entity(lev, player);
                     lev = levels[tl];
                     add_player(lev, player);
-                    player->x = e->t_target.x;
-                    player->y = e->t_target.y;
-                    fov_source->x = player->x;
-                    fov_source->y = player->y;
+                    player->x    = e->t_target.x;
+                    player->y    = e->t_target.y;
                     player_acted = true;
                 }
                 break;
@@ -172,11 +173,11 @@ int main()
                 player_acted = true;
                 break;
             case PLAY_OPEN_MENU:
-                gs = GS_MENU;
+                gs        = GS_MENU;
                 curr_menu = pause_menu;
                 break;
             case PLAY_LOOK:
-                gs = GS_LOOK;
+                gs     = GS_LOOK;
                 look_x = player->x;
                 look_y = player->y;
                 break;
@@ -202,7 +203,7 @@ int main()
                     exit_window = true;
                 } else if (curr_menu == pause_menu && action_data[1] == 'p') {
                     // update the text of the log menu
-                    get_messages(log_menu->text, logger);
+                    get_messages(log_menu->text);
                 }
                 nmen = get_menu_at(curr_menu, action_data[1]);
                 if (nmen) {
@@ -217,8 +218,7 @@ int main()
 
         if (player_acted) {
             update_level(lev);
-            cast_light(lev, fov_source);
-            show_log--;
+            decrement_show_log_counter();
         }
 
         //
@@ -232,12 +232,12 @@ int main()
 
         draw_level(lev, offset_x, offset_y);
 
-        if (show_log >= 4) {
-            get_last_message(curr_log, logger);
+        if (get_show_log_counter() >= 4) {
+            get_last_message(curr_log);
             draw_text(20, opt.height - 40, curr_log, WHITE);
-        } else if (show_log > 0) {
+        } else if (get_show_log_counter() > 0) {
             draw_text(20, opt.height - 40, curr_log,
-                      (Color){255, 255, 255, show_log * 65});
+                      (Color){255, 255, 255, get_show_log_counter() * 65});
         }
 
         // MENU MODE
@@ -247,16 +247,24 @@ int main()
             // LOOK MODE
         } else if (gs == GS_LOOK) {
 #define CHAR_LOOK 'X'
-            draw_char(CHAR_LOOK, look_x * opt.grid_width + offset_x,
-                      look_y * opt.grid_height + offset_y, (Color){0, 0, 0, 0},
-                      (Color){255, 255, 255, 128}, 1);
+            // draw_char(CHAR_LOOK, look_x * opt.grid_width + offset_x,
+            //           look_y * opt.grid_height + offset_y, (Color){0, 0, 0,
+            //           0}, (Color){255, 255, 255, 128}, 1);
 
-            entity *e = get_entity_at(lev, look_x, look_y);
+            entity *e  = get_entity_at(lev, look_x, look_y);
+            int rend_x = look_x * opt.grid_width + offset_x;
+            int rend_y = look_y * opt.grid_height + offset_y;
             if (e && get_light(lev, look_x, look_y, CH_FOV) &&
                 get_total_light(lev, look_x, look_y) > 0) {
                 draw_entity_description(*e);
+                draw_char(get_en_type(*e).letter, rend_x, rend_y,
+                          get_en_type(*e).color_main, get_en_type(*e).color_bg,
+                          1);
             } else if (get_memory(lev, look_x, look_y)) {
+                tile t = get_tile_type(get_tile(lev, look_x, look_y));
                 draw_tile_description(get_tile(lev, look_x, look_y));
+                draw_char(t.letter, rend_x, rend_y, t.color_main, t.color_bg,
+                          1);
             } else {
                 draw_unknown_description();
             }
@@ -274,3 +282,5 @@ int main()
 
     return 0;
 }
+
+entity *get_player() { return player; }

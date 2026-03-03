@@ -11,10 +11,11 @@
 
 #define PL_BROWN_DARK (Color){36, 14, 4, 255}
 #define PL_BROWN_LIGHT (Color){87, 51, 12, 255}
-#define PL_SAND (Color){87, 51, 12, 255}
+#define PL_SAND (Color){191, 144, 57, 255}
 #define PL_ORANGE (Color){173, 85, 29, 255}
 #define PL_RED (Color){128, 23, 14, 255}
 
+#define PL_GREEN (Color){37, 138, 76, 255}
 #define PL_CYAN_LIGHT (Color){28, 191, 153, 255}
 #define PL_CYAN_DARK (Color){10, 69, 50, 255}
 #define PL_BLUE_LIGHT (Color){18, 122, 150, 255}

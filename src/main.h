@@ -12,11 +12,14 @@
 
 #include "entity.h"
 #include "input.h"
-#include "level.h"
-#include "level_gen.h"
-#include "light.h"
+#include "level/level.h"
+#include "level/level_gen.h"
+#include "level/light.h"
+#include "level/tile.h"
 #include "renderer.h"
-#include "tile.h"
 #include "utils.h"
+
+struct entity;
+struct entity *get_player();
 
 #endif

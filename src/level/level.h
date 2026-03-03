@@ -8,6 +8,7 @@
 
 struct enetity;
 struct teleport_target;
+struct light_source;
 
 typedef struct level {
     int width, height;
@@ -46,6 +47,7 @@ void reset_light(level *lev, light_channel ch);
 
 // draw stuff
 void draw_level(level *lev, int offset_x, int offset_y);
+void print_level(level *lev, const char *path);
 
 // utility functions
 int get_tile(level *lev, int x, int y);

@@ -1,9 +1,9 @@
 #include "level.h"
-#include "entity.h"
-#include "options.h"
-#include "renderer.h"
+#include "../entity.h"
+#include "../options.h"
+#include "../renderer.h"
+#include "../utils.h"
 #include "tile.h"
-#include "utils.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -14,11 +14,11 @@ level *new_level(int w, int h)
 {
     level *lev = malloc(sizeof(level));
 
-    lev->width = w;
-    lev->height = h;
+    lev->width   = w;
+    lev->height  = h;
     lev->spawn_x = 0;
     lev->spawn_y = 0;
-    lev->tiles = calloc(w * h, sizeof(int));
+    lev->tiles   = calloc(w * h, sizeof(int));
 
     // Light: one grid for every channel
     lev->light = calloc(N_CHANNELS, sizeof(float *));
@@ -30,7 +30,7 @@ level *new_level(int w, int h)
 
     // Light sources
     lev->light_sources = new_list();
-    lev->entities = new_list();
+    lev->entities      = new_list();
 
     return lev;
 }
@@ -101,7 +101,7 @@ void draw_level(level *lev, int offset_x, int offset_y)
     char letter;
     int posx, posy;
     float ll = 0;
-    int fov = 0;
+    int fov  = 0;
 
     opt = get_screen_options();
 
@@ -124,8 +124,8 @@ void draw_level(level *lev, int offset_x, int offset_y)
         for (int j = min_y; j <= max_y; j++) {
 
             tile tile_type = get_tile_type(get_tile(lev, i, j));
-            posx = i * opt.grid_width + offset_x;
-            posy = j * opt.grid_height + offset_y;
+            posx           = i * opt.grid_width + offset_x;
+            posy           = j * opt.grid_height + offset_y;
 
             // the tile is drawn from memory. The real tile will be drawn above
             if (option_memory && lev->memory[i + j * (lev->width)]) {
@@ -138,7 +138,7 @@ void draw_level(level *lev, int offset_x, int offset_y)
                 }
             }
 
-            ll = get_total_light(lev, i, j);
+            ll  = get_total_light(lev, i, j);
             fov = get_light(lev, i, j, CH_FOV) > 0;
             if (fov == 0 || ll == 0)
                 continue;
@@ -149,8 +149,8 @@ void draw_level(level *lev, int offset_x, int offset_y)
             // using the player position and only considering tiles adiacent in
             // the direction of the player
             if (!tile_type.transparent) {
-                int dx[] = {-1, +1, 0, 0, +1, -1, +1, -1};
-                int dy[] = {0, 0, +1, -1, +1, -1, -1, +1};
+                int dx[]  = {-1, +1, 0, 0, +1, -1, +1, -1};
+                int dy[]  = {0, 0, +1, -1, +1, -1, -1, +1};
                 int max_l = 0;
 
                 for (int k = 0; k < 8; k++) {
@@ -172,8 +172,8 @@ void draw_level(level *lev, int offset_x, int offset_y)
             if (ll > MAX_LIGHT)
                 ll = MAX_LIGHT;
             float ll_f = ll / MAX_LIGHT;
-            cmain = tile_type.color_main;
-            cback = tile_type.color_bg;
+            cmain      = tile_type.color_main;
+            cback      = tile_type.color_bg;
 
             // We finally draw the charachter!
             draw_char(tile_type.letter, posx, posy, cback, cmain, ll_f);
@@ -183,18 +183,18 @@ void draw_level(level *lev, int offset_x, int offset_y)
     // drawing of the entities
     list *iter_e = lev->entities->next;
     while (iter_e) {
-        entity *e = (entity *)iter_e->arg;
+        entity *e      = (entity *)iter_e->arg;
         entity_type et = get_en_type(*e);
-        posx = e->x * opt.grid_width + offset_x;
-        posy = e->y * opt.grid_height + offset_y;
+        posx           = e->x * opt.grid_width + offset_x;
+        posy           = e->y * opt.grid_height + offset_y;
 
         // determining light
-        ll = get_total_light(lev, e->x, e->y);
+        ll  = get_total_light(lev, e->x, e->y);
         fov = get_light(lev, e->x, e->y, CH_FOV);
         if (fov == 0 || ll == 0) {
             ll = 0;
             // stairs are drawn also from memory
-            if ((e->type == EN_STAIRS_UP || e->type == EN_STAIRS_DOWN) &&
+            if ((e->type == ET_STAIRS_UP || e->type == ET_STAIRS_DOWN) &&
                 get_memory(lev, e->x, e->y)) {
                 draw_char(et.letter, posx, posy, BLACK, MEMORY_COLOR, 1);
                 iter_e = iter_e->next;
@@ -206,12 +206,29 @@ void draw_level(level *lev, int offset_x, int offset_y)
         if (ll > MAX_LIGHT)
             ll = MAX_LIGHT;
         float ll_f = (float)ll / MAX_LIGHT;
-        cmain = et.color_main;
-        cback = et.color_bg;
-        letter = et.letter;
+        cmain      = et.color_main;
+        cback      = et.color_bg;
+        letter     = et.letter;
         draw_char(letter, posx, posy, cback, cmain, ll_f);
         iter_e = iter_e->next;
     }
+}
+
+void print_level(level *lev, const char *path)
+{
+    Image level_img = GenImageColor(lev->width, lev->height, BLACK);
+    for (int x = 0; x < lev->width; x++) {
+        for (int y = 0; y < lev->height; y++) {
+            tile t  = get_tile_type(get_tile(lev, x, y));
+            Color c = t.color_main;
+            if (ColorIsEqual(c, PL_DEF_BG)) {
+                c = t.color_bg;
+            }
+            ImageDrawPixel(&level_img, x, y, c);
+        }
+    }
+    ExportImage(level_img, path);
+    UnloadImage(level_img);
 }
 
 void reset_light(level *lev, light_channel ch)
