@@ -1,4 +1,4 @@
-#include "entity.h"
+#include "entity/entity.h"
 #include "level/tile.h"
 #include "menu.h"
 #include "options.h"
@@ -53,7 +53,7 @@ void draw_char(unsigned char c, float x, float y, Color cback, Color cmain,
     cback.r *= brightness;
     cback.g *= brightness;
     cback.b *= brightness;
-    // rectangle of the lette in the spritesheet
+    // rectangle of the letter in the spritesheet
     Rectangle r =
         (Rectangle){cx * opt_rend.grid_width, cy * opt_rend.grid_height,
                     opt_rend.grid_width, opt_rend.grid_height};

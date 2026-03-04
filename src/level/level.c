@@ -1,5 +1,5 @@
 #include "level.h"
-#include "../entity.h"
+#include "../entity/entity.h"
 #include "../options.h"
 #include "../renderer.h"
 #include "../utils.h"
@@ -264,6 +264,12 @@ bool get_memory(level *lev, int x, int y)
     if (x < 0 || y < 0 || x >= lev->width || y >= lev->height)
         return false;
     return lev->memory[x + y * lev->width];
+}
+void set_memory(level *lev, int x, int y, bool m)
+{
+    if (x < 0 || y < 0 || x >= lev->width || y >= lev->height)
+        return;
+    lev->memory[x + y * lev->width] = m;
 }
 
 entity *get_entity_at(level *lev, int x, int y)

@@ -62,8 +62,10 @@ bool get_solid_or_occupied(level *lev, int x, int y);
 
 float get_light(level *lev, int x, int y, light_channel ch);
 float get_total_light(level *lev, int x, int y);
-bool get_memory(level *lev, int x, int y);
 void add_light(level *lev, int x, int y, float l, light_channel ch);
+
+bool get_memory(level *lev, int x, int y);
+void set_memory(level *lev, int x, int y, bool m);
 
 void add_light_source(level *lev, light_source *ls);
 void add_entity(level *lev, struct entity *ent);

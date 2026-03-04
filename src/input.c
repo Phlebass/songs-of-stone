@@ -81,6 +81,7 @@ bool process_input_play(int *data)
         return true;
     } else if (car == opt.look) {
         data[0] = PLAY_LOOK;
+        data[1] = EXAMINE;
         return true;
     } else if (car == opt.up) {
         data[0] = PLAY_STAIRS;
@@ -90,6 +91,13 @@ bool process_input_play(int *data)
         data[0] = PLAY_STAIRS;
         data[1] = 1;
         return true;
+    } else if (car == opt.jump) {
+        data[0] = PLAY_LOOK;
+        data[1] = JUMP;
+        return true;
+    } else if (car == opt.unride) {
+        data[0] = PLAY_UNRIDE;
+        return true;
     }
 
     return false;
@@ -97,18 +105,25 @@ bool process_input_play(int *data)
 
 bool process_input_look(int *data)
 {
-
-    if (IsKeyPressed(KEY_ENTER)) {
+    int dpx = 0, dpy = 0;
+    if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
         data[0] = LOOK_SELECT;
         return true;
     } else if (IsKeyPressed(KEY_ESCAPE)) {
         data[0] = LOOK_EXIT;
         return true;
+    } else if (IsKeyPressed(KEY_UP)) {
+        dpy = -1;
+    } else if (IsKeyPressed(KEY_DOWN)) {
+        dpy = +1;
+    } else if (IsKeyPressed(KEY_LEFT)) {
+        dpx = -1;
+    } else if (IsKeyPressed(KEY_RIGHT)) {
+        dpx = +1;
     }
 
-    int car = GetCharPressed();
+    int car                = GetCharPressed();
     struct key_options opt = get_key_options();
-    int dpx = 0, dpy = 0;
 
     if (car == opt.n) {
         dpy = -1;

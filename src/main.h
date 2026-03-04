@@ -10,16 +10,17 @@
 
 #include "../include/raylib.h"
 
-#include "entity.h"
+#include "entity/entity.h"
+#include "entity/player.h"
 #include "input.h"
 #include "level/level.h"
 #include "level/level_gen.h"
 #include "level/light.h"
 #include "level/tile.h"
+#include "menu.h"
 #include "renderer.h"
 #include "utils.h"
 
-struct entity;
-struct entity *get_player();
+void open_menu(menu_index);
 
 #endif

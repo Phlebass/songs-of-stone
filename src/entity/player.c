@@ -1,0 +1,60 @@
+
+#include "player.h"
+#include "../level/level.h"
+#include "../logger.h"
+#include "entity.h"
+#include <stdlib.h>
+#include <string.h>
+
+#define DIST_SQ(x1, y1, x2, y2)                                                \
+    (x2 - (x1)) * (x2 - (x1)) + (y2 - (y1)) * (y2 - (y1))
+
+struct player_data player_data = {NULL, NULL, 0};
+
+void init_player_data()
+{
+    player_data.player        = new_entity(0, 0, ET_PLAYER);
+    player_data.player->light = new_light_source(0, 0, 5, CH_LIGHT);
+    player_data.player_fov    = new_light_source(0, 0, 50.0, CH_FOV);
+}
+
+struct player_data *get_player_data() { return &player_data; }
+
+void update_player(level *lev)
+{
+    entity *p = player_data.player;
+
+    player_data.player_fov->x = p->x;
+    player_data.player_fov->y = p->y;
+    cast_light(lev, player_data.player_fov);
+
+    // particular effects
+    if (p->type == ET_PLAYER && get_total_light(lev, p->x, p->y) <= 0) {
+        p->effects[EFF_DARK] += 2;
+    } else if (p->type == ET_PLAYER) {
+        p->effects[EFF_DARK] = 0;
+    }
+
+    // consequences of effects
+    if (p->type == ET_PLAYER) {
+        if (p->effects[EFF_DARK] == 5) {
+            new_message("You feel a presence assembling in the dark...");
+        } else if (p->effects[EFF_DARK] == 10) {
+            new_message("The dark feels heavy and aggressive...");
+        } else if (p->effects[EFF_DARK] >= 15) {
+            hit_entity(p, 1, lev);
+        }
+    }
+}
+
+bool player_jump(level *lev, int tx, int ty)
+{
+    entity *p = player_data.player;
+    if (DIST_SQ(p->x, p->y, tx, ty) == 5 &&
+        !get_solid_or_occupied(lev, tx, ty)) {
+        p->x = tx;
+        p->y = ty;
+        return true;
+    }
+    return false;
+}

@@ -27,6 +27,9 @@ struct key_options {
     int wait;
     int up;
     int down;
+    int jump;
+    int unride;
+    int cast;
 };
 
 void read_options();

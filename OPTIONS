@@ -15,3 +15,6 @@ look   = x
 wait   = .
 up     = <
 down   = >
+jump   = f
+unride = c
+cast   = z

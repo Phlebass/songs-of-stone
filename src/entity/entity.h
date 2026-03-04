@@ -1,7 +1,7 @@
 #ifndef ENTITY_H
 #define ENTITY_H
 
-#include "../include/raylib.h"
+#include "../../include/raylib.h"
 
 struct level;
 struct teleport_target;
@@ -78,6 +78,7 @@ struct entity {
 typedef struct entity entity;
 
 entity *new_entity(int x, int y, int type);
+void free_entity(entity *e);
 entity *new_firefly(int x, int y);
 entity *new_bat(int x, int y, entity *p);
 entity *new_deer(int x, int y, entity *p);
@@ -85,10 +86,11 @@ entity *new_croc(int x, int y, entity *p);
 
 void update_entity(struct entity *e, struct level *lev);
 bool move_entity(entity *e, struct level *lev, int dx, int dy);
+void hit_entity(entity *e, int hp, struct level *lev);
 
 entity_type get_en_type(entity e);
 
-void player_interact(entity *e, entity *p);
+void player_interact(entity *e, entity *p, struct level *lev);
 
 void print_et_description(char *str, int size, entity e);
 

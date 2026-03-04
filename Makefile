@@ -1,6 +1,6 @@
 CC = gcc
 CFLAGS = -Wall
-SRCS = $(wildcard src/*c src/level/*.c)
+SRCS = $(wildcard src/*c src/*/*.c)
 OBJS = $(patsubst src/%.c, build/%.o, $(SRCS))
 inc = -I ../raylib-5.5_linux_amd64/include/
 lib = -L ../raylib-5.5_linux_amd64/lib -l:libraylib.a -lm
@@ -16,8 +16,10 @@ ciao: $(OBJS)
 build/%.o: src/%.c
 	$(CC) $(CFLAGS) $< $(inc) -c -o $@
 
+build_folders:
+	mkdir build
+	mkdir build/level
+	mkdir build/entity
+
 clean:
 	rm build/*.o build/*/*.o ciao
-
-test:
-	echo $(OBJS)

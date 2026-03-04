@@ -1,8 +1,9 @@
 #include "entity.h"
-#include "level/level.h"
-#include "level/light.h"
-#include "logger.h"
-#include "renderer.h"
+#include "../level/level.h"
+#include "../level/light.h"
+#include "../logger.h"
+#include "../renderer.h"
+#include "player.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,8 +21,10 @@ static struct entity_type ent_types[NUM_ENT] = {
     {'>', PL_DEF_BG, PL_GRAY_WHITE, STILL, 1, false, "Stairs down"},
     {'b', PL_DEF_BG, PL_ORANGE, AFRAID, 1, true, "Bat"},
     {0x86, PL_DEF_BG, PL_BLUE_DARK, WANDER, 1, true, "Firefly"},
+
+    // 5 - 9
     {'c', PL_DEF_BG, PL_CYAN_DARK, AGGRESSIVE, 2, true, "Crocodile"},
-    {'u', PL_DEF_BG, PL_SAND, AFRAID, 1, true, "Deer"},
+    {'u', PL_DEF_BG, PL_SAND, WANDER, 1, true, "Deer"},
     {' ', BLANK, BLANK, UNDEF, 1, false, ""},
 };
 #define ET_WRONG                                                               \
@@ -52,6 +55,13 @@ entity *new_entity(int x, int y, int type)
     e->light      = NULL;
     e->target     = NULL;
     return e;
+}
+
+void free_entity(entity *e)
+{
+    if (e->light)
+        free(e->light);
+    free(e);
 }
 
 entity *new_firefly(int x, int y)
@@ -87,8 +97,6 @@ entity *new_croc(int x, int y, entity *p)
 static void update_entity_wander(entity *e, struct level *lev);
 static void update_entity_escape(entity *e, struct level *lev);
 static void update_entity_attack(entity *e, struct level *lev);
-static void update_player(entity *p, level *lev);
-static void hit_entity(entity *e, int hp, level *lev);
 
 void update_entity(struct entity *e, struct level *lev)
 {
@@ -141,9 +149,6 @@ void update_entity(struct entity *e, struct level *lev)
         break;
     }
 
-    if (e->type == ET_PLAYER)
-        update_player(e, lev);
-
     if (e->light) {
         e->light->x = e->x;
         e->light->y = e->y;
@@ -152,38 +157,19 @@ void update_entity(struct entity *e, struct level *lev)
 
     // this must be after the lights
     if (e->type == ET_PLAYER)
-        update_player(e, lev);
-}
-
-void update_player(entity *p, level *lev)
-{
-    // particular effects
-    if (p->type == ET_PLAYER && get_total_light(lev, p->x, p->y) <= 0) {
-        p->effects[EFF_DARK] += 2;
-    } else if (p->type == ET_PLAYER) {
-        p->effects[EFF_DARK] = 0;
-    }
-
-    // consequences of effects
-    if (p->type == ET_PLAYER) {
-        if (p->effects[EFF_DARK] == 5) {
-            new_message("You feel a presence assembling in the dark...");
-        } else if (p->effects[EFF_DARK] == 10) {
-            new_message("The dark feels heavy and aggressive...");
-        } else if (p->effects[EFF_DARK] >= 15) {
-            hit_entity(p, 1, lev);
-        }
-    }
-
-    // the target of player contains its fov
-    p->target->x = p->x;
-    p->target->y = p->y;
-    update_entity(p->target, lev);
+        update_player(lev);
 }
 
 bool move_entity(entity *e, level *lev, int dx, int dy)
 {
     if (get_solid_or_occupied(lev, e->x + dx, e->y + dy)) {
+        // if the player hits a wall in the dark
+        if (e->type == ET_PLAYER && get_solid(lev, e->x + dx, e->y + dy) &&
+            get_total_light(lev, e->x + dx, e->y + dy) == 0) {
+            set_memory(lev, e->x + dx, e->y + dy, 1);
+            new_message("You hit a wall");
+            return true;
+        }
         return false;
     }
     e->x += dx;
@@ -253,7 +239,7 @@ void update_entity_attack(entity *e, level *lev)
     e->y = myy;
 }
 
-static void hit_entity(entity *e, int hp, level *lev)
+void hit_entity(entity *e, int hp, level *lev)
 {
     e->health -= hp;
     if (e->type == ET_PLAYER) {
@@ -272,7 +258,7 @@ static void hit_entity(entity *e, int hp, level *lev)
     }
 }
 
-void player_interact(entity *e, entity *p)
+void player_interact(entity *e, entity *p, level *lev)
 {
     switch (e->type) {
     case ET_PLAYER:
@@ -290,7 +276,16 @@ void player_interact(entity *e, entity *p)
         new_message("The crocodile is angry!");
         break;
     case ET_DEER:
-        new_message("The deer is desperatly trying to flee");
+        if (get_player_data()->is_riding) {
+            new_message(
+                "The deer exchanges glances with the deer you are riding");
+            break;
+        }
+        new_message("You convince the deer to let you ride him");
+        get_player_data()->is_riding = true;
+        p->x                         = e->x;
+        p->y                         = e->y;
+        remove_entity(lev, e);
         break;
     }
 }

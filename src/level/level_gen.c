@@ -1,6 +1,6 @@
 
-#include "../entity.h"
-#include "../main.h"
+#include "../entity/entity.h"
+#include "../entity/player.h"
 #include "level.h"
 #include <stdbool.h>
 #include <stdio.h>
@@ -47,7 +47,7 @@ struct level *generate_plains(int w, int h, int tile_floor, int tile_tree)
     }
 
     for (int i = 0; i < w * h; i++) {
-        if (rand() % 100 < 20) {
+        if (rand() % 100 < 10) {
             lev->tiles[i] = tile_tree;
         }
     }
@@ -62,7 +62,7 @@ struct level *generate_plains(int w, int h, int tile_floor, int tile_tree)
         xx = rand() % w;
         yy = rand() % h;
         if (!get_solid_or_occupied(lev, xx, yy)) {
-            d = new_deer(xx, yy, get_player());
+            d = new_deer(xx, yy, get_player_data()->player);
             add_entity(lev, d);
             n++;
         }
@@ -287,7 +287,7 @@ level *generate_caves(int w, int h, int tile_wall, int tile_floor)
         y = rand() % h;
         if (!tiles[x + y * w])
             continue;
-        e = new_bat(x, y, get_player());
+        e = new_bat(x, y, get_player_data()->player);
         add_entity(lev, e);
         i++;
     }
@@ -402,6 +402,7 @@ struct level *generate_cave_pont(int w, int h, int tile_wall, int tile_floor,
 
     // putting stuff in the level
     level *lev = new_level(w, h);
+    set_base_light(lev, 1);
     for (int i = 0; i < w * h; i++) {
         // tiles
         if (tiles[i] == 0)
@@ -410,7 +411,6 @@ struct level *generate_cave_pont(int w, int h, int tile_wall, int tile_floor,
             lev->tiles[i] = tile_floor;
         else
             lev->tiles[i] = tile_pond;
-        set_base_light(lev, 5);
     }
 
     // stairs
@@ -426,8 +426,22 @@ struct level *generate_cave_pont(int w, int h, int tile_wall, int tile_floor,
         y = rand() % h;
         if (tiles[x + y * w] != 2)
             continue;
-        e = new_croc(x, y, get_player());
+        e = new_croc(x, y, get_player_data()->player);
         add_entity(lev, e);
+        i++;
+    }
+
+    // some lights
+    i = 0;
+    light_source *ls;
+    int n_lights = w * h / 200;
+    while (i < n_lights) {
+        x = rand() % w;
+        y = rand() % h;
+        if (tiles[x + y * w] != 2)
+            continue;
+        ls = new_light_source(x, y, rand() % 10 + 2, CH_LIGHT);
+        add_light_source(lev, ls);
         i++;
     }
 
