@@ -2,6 +2,7 @@
 #include "logger.h"
 #include "menu.h"
 #include "options.h"
+#include "song.h"
 
 #define NUM_LEVELS 5
 level *levels[NUM_LEVELS];
@@ -42,6 +43,7 @@ int main()
 
     // PLAYER
     init_player_data();
+    init_songs();
     // this is for convenient access
     entity *player = get_player_data()->player;
 
@@ -56,8 +58,8 @@ int main()
     levels[4] =
         generate_dungeon_loops(MAP_W, MAP_H, TILE_FLOOR, TILE_WALL_STONE);
 
-    level *test = generate_caves(150, 100, TILE_WALL_STONE, TILE_DIRT);
-    print_level(test, "exports/test.png");
+    // level *test = generate_caves(150, 100, TILE_WALL_STONE, TILE_DIRT);
+    // print_level(test, "exports/test.png");
 
     printf("levels are generated!\n");
 
@@ -93,7 +95,7 @@ int main()
     printf("levels are linked together!\n");
 
     // current level
-    level *lev = levels[2];
+    level *lev = levels[0];
 
     add_player(lev, player);
     player->x         = lev->spawn_x;
@@ -152,7 +154,7 @@ int main()
                 break;
             case PLAY_OPEN_MENU:
                 gs = GS_MENU;
-                set_curr_menu(MENU_PAUSE);
+                set_curr_menu(action_data[1]);
                 break;
             case PLAY_LOOK:
                 if (action_data[1] == JUMP && !get_player_data()->is_riding) {
@@ -163,6 +165,10 @@ int main()
                 ssl    = action_data[1];
                 look_x = player->x;
                 look_y = player->y;
+                break;
+            case PLAY_SONG:
+                gs = GS_SONG;
+                reset_song_buffer();
                 break;
 
                 // ACTION IN LOOK STATE
@@ -210,6 +216,21 @@ int main()
                     get_messages(get_menu_at_index(MENU_LOG)->text);
                 }
                 switch_curr_menu_link((char)action_data[1]);
+                break;
+
+            case SONG_LEAVE:
+                gs = GS_PLAY;
+                break;
+            case SONG_NOTE:
+                add_note(action_data[1]);
+                break;
+            case SONG_CONFIRM:
+                confirm_notes(lev);
+                gs           = GS_PLAY;
+                player_acted = true;
+                break;
+            case SONG_REMOVE:
+                remove_note();
                 break;
 
             default:
@@ -283,6 +304,12 @@ int main()
                     }
                 }
             }
+
+            // SONG MODE
+        } else if (gs == GS_SONG) {
+            char song_info[SONG_INFO_LEN];
+            print_songs_info(song_info);
+            draw_text(20, 20, song_info, WHITE);
         }
 
         EndDrawing();

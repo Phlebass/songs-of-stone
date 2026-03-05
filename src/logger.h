@@ -2,7 +2,7 @@
 #define LOGGER_H
 
 #define LOG_MAX_MESSAGES 10
-#define LOG_MAX_CHARS 50
+#define LOG_MAX_CHARS 60
 
 struct log_handler {
     int latest;

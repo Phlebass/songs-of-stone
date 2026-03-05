@@ -1,11 +1,13 @@
 
 #include "input.h"
 #include "../include/raylib.h"
+#include "menu.h"
 #include "options.h"
 
 bool process_input_play(int *data);
 bool process_input_look(int *data);
 bool process_input_menu(int *data);
+bool process_input_song(int *data);
 
 bool process_input(game_state gs, int *data)
 {
@@ -14,9 +16,10 @@ bool process_input(game_state gs, int *data)
         return process_input_play(data);
     case GS_LOOK:
         return process_input_look(data);
-        break;
     case GS_MENU:
         return process_input_menu(data);
+    case GS_SONG:
+        return process_input_song(data);
     }
     return false;
 }
@@ -32,6 +35,7 @@ bool process_input_play(int *data)
     // this is an acual key, not a char
     if (IsKeyPressed(KEY_ESCAPE)) {
         data[0] = PLAY_OPEN_MENU;
+        data[1] = MENU_PAUSE;
         return true;
     } else if (IsKeyPressed(KEY_UP)) {
         dpy = -1;
@@ -97,6 +101,13 @@ bool process_input_play(int *data)
         return true;
     } else if (car == opt.unride) {
         data[0] = PLAY_UNRIDE;
+        return true;
+    } else if (car == opt.cast) {
+        data[0] = PLAY_SONG;
+        return true;
+    } else if (car == '?') {
+        data[0] = PLAY_OPEN_MENU;
+        data[1] = MENU_HELP;
         return true;
     }
 
@@ -169,6 +180,33 @@ bool process_input_menu(int *data)
     if ((key >= '0' && key <= '9') || (key >= 'a' && key <= 'z')) {
         data[0] = MENU_CHANGE;
         data[1] = key;
+        return true;
+    }
+    return false;
+}
+
+bool process_input_song(int *data)
+{
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        data[0] = SONG_LEAVE;
+        return true;
+    } else if (IsKeyPressed(KEY_ENTER)) {
+        data[0] = SONG_CONFIRM;
+        return true;
+    } else if (IsKeyPressed(KEY_DELETE) || IsKeyPressed(KEY_BACKSPACE)) {
+        data[0] = SONG_REMOVE;
+        return true;
+    }
+
+    int key = GetCharPressed();
+    // letters A-G (upper or lowercase)
+    if ((key >= 'A' && key <= 'Z')) {
+        data[0] = SONG_NOTE;
+        data[1] = key;
+        return true;
+    } else if ((key >= 'a' && key <= 'z')) {
+        data[0] = SONG_NOTE;
+        data[1] = key - 32;
         return true;
     }
     return false;

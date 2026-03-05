@@ -1,5 +1,15 @@
 # Options
 
+# screen size: currently ignored!
+width  = 800
+height = 600
+
+
+# check res/spritesheet for supported grid sizes
+#currently ignored!
+gridw  = 16
+gridh  = 16
+
 # movement
 mov_nn = k
 mov_ss = j

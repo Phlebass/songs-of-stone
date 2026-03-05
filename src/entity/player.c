@@ -14,8 +14,8 @@ struct player_data player_data = {NULL, NULL, 0};
 void init_player_data()
 {
     player_data.player                  = new_entity(0, 0, ET_PLAYER);
-    player_data.player->light           = new_light_source(0, 0, 3.5, CH_LIGHT);
-    player_data.player->light->strength = 4;
+    player_data.player->light           = new_light_source(0, 0, 0, CH_LIGHT);
+    player_data.player->light->strength = 0;
     player_data.player_fov              = new_light_source(0, 0, 50.0, CH_FOV);
 }
 
@@ -34,6 +34,12 @@ void update_player(level *lev)
         p->effects[EFF_DARK] += 2;
     } else if (p->type == ET_PLAYER) {
         p->effects[EFF_DARK] = 0;
+    }
+
+    if (player_data.magic_light > 0) {
+        p->light->radius   = player_data.magic_light / 5.0;
+        p->light->strength = p->light->radius + 2;
+        player_data.magic_light--;
     }
 
     // consequences of effects

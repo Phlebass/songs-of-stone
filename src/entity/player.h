@@ -12,6 +12,7 @@ struct player_data {
 
     // flags
     bool is_riding;
+    int magic_light;
 };
 
 void init_player_data();

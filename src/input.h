@@ -8,6 +8,7 @@ typedef enum game_state {
     GS_PLAY = 1,
     GS_LOOK = 2,
     GS_MENU = 3,
+    GS_SONG = 4,
 } game_state;
 
 typedef enum substate_look {
@@ -31,6 +32,7 @@ typedef enum action_type {
     PLAY_LOOK      = 4,
     PLAY_STAIRS    = 5,
     PLAY_UNRIDE    = 6,
+    PLAY_SONG      = 7,
 
     // Actions for the look game state
     LOOK_MOVE   = 21,
@@ -40,6 +42,12 @@ typedef enum action_type {
     // Action for the move game state
     MENU_LEAVE  = 31,
     MENU_CHANGE = 32,
+
+    // Action for the song game state
+    SONG_LEAVE   = 41,
+    SONG_NOTE    = 42,
+    SONG_REMOVE  = 43,
+    SONG_CONFIRM = 44,
 
 } action_type;
 

@@ -47,7 +47,9 @@ void read_options()
         if (matched == EOF)
             break;
         else if (matched == 2) {
-            // strcmp = 0 if they match...
+            // note: strcmp = 0 if they match...
+
+            // KEYS
             if (!strcmp(key, "mov_nn"))
                 key_opt.n = value;
             else if (!strcmp(key, "mov_ss"))
