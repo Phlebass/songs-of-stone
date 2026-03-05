@@ -39,6 +39,28 @@ void init_menus()
     link_menu(MENU_PAUSE, 'q', MENU_QUIT);
 }
 
+menu *new_menu(float x, float y, const char *txt)
+{
+    menu *m = malloc(sizeof(menu));
+    m->x    = x;
+    m->y    = y;
+
+    // TODO: compute based on text size
+    m->width  = 0;
+    m->height = 0;
+
+    strncpy(m->text, txt, MENU_MAX_TEXT_LEN);
+    m->text[MENU_MAX_TEXT_LEN - 1] = '\0'; // this might not be necessary?
+
+    m->n_links = 0;
+    for (int i = 0; i < MENU_MAX_LINKS; i++) {
+        m->links_chars[i] = 0;
+        m->links_menus[i] = -1;
+    }
+
+    return m;
+}
+
 void init_menu(menu *m, float x, float y, const char *str)
 {
     m->x = x;
@@ -64,6 +86,12 @@ void set_curr_menu(menu_index i)
         return;
     curr_menu_index = i;
     curr_menu       = &menus[i];
+}
+
+void set_curr_menu_external(menu *m)
+{
+    curr_menu       = m;
+    curr_menu_index = -1;
 }
 
 menu_index get_curr_menu_index() { return curr_menu_index; }

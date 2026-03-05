@@ -6,6 +6,7 @@
 struct level;
 struct teleport_target;
 struct log_handler;
+struct menu;
 
 typedef enum entity_behaviour {
     UNDEF      = 0,
@@ -34,6 +35,7 @@ typedef enum entity_type_index {
     ET_CROC        = 5,
     ET_DEER        = 6,
     ET_SHADOW      = 7, // not a real entity
+    ET_STATUE      = 8,
 } entity_type_index;
 
 typedef struct teleport_target {
@@ -72,6 +74,7 @@ struct entity {
     // 'components' that an entity might or might not have
     struct light_source *light;
     struct entity *target; // for aggressive and afraid monsters
+    struct menu *info_menu;
 
     struct teleport_target t_target;
 };
@@ -91,7 +94,5 @@ void hit_entity(entity *e, int hp, struct level *lev);
 entity_type get_en_type(entity e);
 
 void player_interact(entity *e, entity *p, struct level *lev);
-
-void print_et_description(char *str, int size, entity e);
 
 #endif

@@ -33,7 +33,10 @@ struct menu {
 };
 
 void init_menus();
+menu *new_menu(float x, float y, const char *txt);
 void set_curr_menu(menu_index i);
+// this is used for non-standard menus
+void set_curr_menu_external(menu *m);
 menu get_curr_menu();
 menu *get_menu_at_index(menu_index i);
 menu_index get_curr_menu_index();

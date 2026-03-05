@@ -3,17 +3,17 @@
 #include "menu.h"
 #include "options.h"
 
-#define NUM_LEVELS 4
+#define NUM_LEVELS 5
 level *levels[NUM_LEVELS];
 
-#define MAP_W 30
-#define MAP_H 20
+#define MAP_W 40
+#define MAP_H 30
 
 int main()
 {
     read_options();
-    struct screen_options opt  = get_screen_options();
-    struct key_options key_opt = get_key_options();
+    struct screen_options opt = get_screen_options();
+    // struct key_options key_opt = get_key_options();
     srand(time(NULL));
     InitWindow(opt.width, opt.height, "Hello!");
     init_renderer();
@@ -47,22 +47,17 @@ int main()
 
     // LEVELS: generation and linking
 
-    levels[0] = generate_plains(MAP_W * 2, MAP_H * 2, TILE_GRASS, TILE_TREE);
-    //        generate_village(MAP_W, MAP_H, TILE_WALL_WOOD, TILE_GRASS,
-    //        TILE_FLOOR);
-    levels[1] = generate_cave_pont(MAP_W * 2, MAP_H * 2, TILE_WALL_STONE,
-                                   TILE_GRASS, TILE_WATER);
-    levels[2] = generate_caves(MAP_W, MAP_H, TILE_WALL_STONE, TILE_DIRT);
-    levels[3] = generate_dungeon(MAP_W, MAP_H, TILE_FLOOR, TILE_WALL_STONE);
+    levels[0] = generate_plains(MAP_W, MAP_H, TILE_GRASS, TILE_TREE);
+    levels[1] =
+        generate_village(MAP_W, MAP_H, TILE_WALL_WOOD, TILE_GRASS, TILE_FLOOR);
+    levels[2] = generate_cave_pond(MAP_W, MAP_H, TILE_WALL_STONE, TILE_GRASS,
+                                   TILE_WATER);
+    levels[3] = generate_caves(MAP_W, MAP_H, TILE_WALL_STONE, TILE_DIRT);
+    levels[4] =
+        generate_dungeon_loops(MAP_W, MAP_H, TILE_FLOOR, TILE_WALL_STONE);
 
-    // printing the levels to images
-    // char buffer[30];
-    // for (int i = 0; i < NUM_LEVELS; i++) {
-    //     if (levels[i] == NULL)
-    //         break;
-    //     sprintf(buffer, "exports/lev%d.png", i);
-    //     print_level(levels[i], buffer);
-    // }
+    level *test = generate_caves(150, 100, TILE_WALL_STONE, TILE_DIRT);
+    print_level(test, "exports/test.png");
 
     printf("levels are generated!\n");
 
@@ -91,21 +86,18 @@ int main()
     LINK_UP(2);
     LINK_DOWN(2);
     LINK_UP(3);
-    stairs_down[3]->t_target = (teleport_target){-1, 0, 0};
+    LINK_DOWN(3);
+    LINK_UP(4);
+    stairs_down[4]->t_target = (teleport_target){-1, 0, 0};
 
     printf("levels are linked together!\n");
 
     // current level
-    level *lev = levels[0];
+    level *lev = levels[2];
 
     add_player(lev, player);
-    player->x = lev->spawn_x;
-    player->y = lev->spawn_y;
-    // if (player->light) {
-    //     player->light->x = player->x;
-    //     player->light->y = player->y;
-    // }
-    // at the beginning we update stuff once
+    player->x         = lev->spawn_x;
+    player->y         = lev->spawn_y;
     bool player_acted = true;
 
     int dpx, dpy;
@@ -184,7 +176,15 @@ int main()
                 break;
 
             case LOOK_SELECT:
-                if (ssl == JUMP && player_jump(lev, look_x, look_y)) {
+                if (ssl == EXAMINE) {
+                    e = get_entity_at(lev, look_x, look_y);
+                    if (e && e->info_menu &&
+                        get_total_light(lev, look_x, look_y) > 0 &&
+                        get_light(lev, look_x, look_y, CH_FOV)) {
+                        gs = GS_MENU;
+                        set_curr_menu_external(e->info_menu);
+                    }
+                } else if (ssl == JUMP && player_jump(lev, look_x, look_y)) {
                     gs           = GS_PLAY;
                     player_acted = true;
                 }

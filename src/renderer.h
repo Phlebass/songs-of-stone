@@ -18,8 +18,8 @@
 #define PL_GREEN (Color){37, 138, 76, 255}
 #define PL_CYAN_LIGHT (Color){28, 191, 153, 255}
 #define PL_CYAN_DARK (Color){10, 69, 50, 255}
-#define PL_BLUE_LIGHT (Color){18, 122, 150, 255}
-#define PL_BLUE_DARK (Color){8, 28, 128, 255}
+#define PL_BLUE_LIGHT (Color){8, 139, 174, 255}
+#define PL_BLUE_DARK (Color){0, 53, 213, 255}
 
 #define PL_DEF_BG PL_GRAY_BLACK
 

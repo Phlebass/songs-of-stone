@@ -72,6 +72,8 @@ void draw_menu(menu m)
                WHITE);
 }
 
+#define DESCRIPTION_MAX_LEN 40
+
 void draw_tile_description(int t)
 {
     tile tt = get_tile_type(t);
@@ -85,13 +87,26 @@ void draw_entity_description(entity e)
     entity_type et = get_en_type(e);
     draw_char(et.letter, MENU_DEF_X, MENU_DEF_Y, et.color_bg, et.color_main, 1);
 
-    char string[40];
-    print_et_description(string, 40, e);
+    char string[DESCRIPTION_MAX_LEN];
+
+    char *status = "";
+    if (e.en_behav == AGGRESSIVE)
+        status = " (aggressive)";
+    else if (e.en_behav == AFRAID)
+        status = " (afraid)";
+
+    char *more = "";
+    if (e.info_menu)
+        more = " (more...)";
+
+    snprintf(string, DESCRIPTION_MAX_LEN - 1, "%s%s%s",
+             get_en_type(e).description, status, more);
 
     DrawTextEx(font_regular, string,
                (Vector2){MENU_DEF_X + opt_rend.grid_width * 2, MENU_DEF_Y},
                DEF_FONT_SIZE, 0, WHITE);
 }
+
 void draw_unknown_description()
 {
     DrawTextEx(font_regular, "???",

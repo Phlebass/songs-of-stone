@@ -127,14 +127,15 @@ void draw_level(level *lev, int offset_x, int offset_y)
             posx           = i * opt.grid_width + offset_x;
             posy           = j * opt.grid_height + offset_y;
 
-            // the tile is drawn from memory. The real tile will be drawn above
+            // the tile is drawn from memory. The real tile will (possibly) be
+            // drawn above
             if (option_memory && lev->memory[i + j * (lev->width)]) {
 #define MEMORY_COLOR (Color){30, 30, 50, 255}
                 if (tile_type.solid) {
                     draw_char((unsigned char)176, posx, posy, BLACK,
                               MEMORY_COLOR, 1);
                 } else {
-                    // draw_char('.', posx, posy, BLACK, MEMORY_COLOR, 1);
+                    draw_char(0xFA, posx, posy, BLACK, MEMORY_COLOR, 1);
                 }
             }
 
@@ -193,8 +194,9 @@ void draw_level(level *lev, int offset_x, int offset_y)
         fov = get_light(lev, e->x, e->y, CH_FOV);
         if (fov == 0 || ll == 0) {
             ll = 0;
-            // stairs are drawn also from memory
-            if ((e->type == ET_STAIRS_UP || e->type == ET_STAIRS_DOWN) &&
+            // stairs and statues are drawn also from memory
+            if ((e->type == ET_STAIRS_UP || e->type == ET_STAIRS_DOWN ||
+                 e->type == ET_STATUE) &&
                 get_memory(lev, e->x, e->y)) {
                 draw_char(et.letter, posx, posy, BLACK, MEMORY_COLOR, 1);
                 iter_e = iter_e->next;

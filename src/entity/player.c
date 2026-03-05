@@ -13,9 +13,10 @@ struct player_data player_data = {NULL, NULL, 0};
 
 void init_player_data()
 {
-    player_data.player        = new_entity(0, 0, ET_PLAYER);
-    player_data.player->light = new_light_source(0, 0, 5, CH_LIGHT);
-    player_data.player_fov    = new_light_source(0, 0, 50.0, CH_FOV);
+    player_data.player                  = new_entity(0, 0, ET_PLAYER);
+    player_data.player->light           = new_light_source(0, 0, 3.5, CH_LIGHT);
+    player_data.player->light->strength = 4;
+    player_data.player_fov              = new_light_source(0, 0, 50.0, CH_FOV);
 }
 
 struct player_data *get_player_data() { return &player_data; }

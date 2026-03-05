@@ -11,21 +11,22 @@
 #define DIST_SQ(x1, y1, x2, y2)                                                \
     (x2 - (x1)) * (x2 - (x1)) + (y2 - (y1)) * (y2 - (y1))
 
-#define NUM_ENT 8
+#define NUM_ENT 9
 
-//  {letter, cback, cmain, behav, solid, description}
+//  {letter, cback, cmain, behav, turns, solid, description}
 static struct entity_type ent_types[NUM_ENT] = {
     // 0 - 4
-    {'@', PL_DEF_BG, WHITE, UNDEF, 1, true, "That's you :)"},
-    {'<', PL_DEF_BG, PL_GRAY_WHITE, STILL, 1, false, "Stairs up"},
-    {'>', PL_DEF_BG, PL_GRAY_WHITE, STILL, 1, false, "Stairs down"},
-    {'b', PL_DEF_BG, PL_ORANGE, AFRAID, 1, true, "Bat"},
-    {0x86, PL_DEF_BG, PL_BLUE_DARK, WANDER, 1, true, "Firefly"},
+    {'@',  PL_DEF_BG, WHITE,         UNDEF,      1, true,  "That's you :)"},
+    {'<',  PL_DEF_BG, PL_GRAY_WHITE, STILL,      1, false, "Stairs up"    },
+    {'>',  PL_DEF_BG, PL_GRAY_WHITE, STILL,      1, false, "Stairs down"  },
+    {'b',  PL_DEF_BG, PL_ORANGE,     AFRAID,     1, true,  "Bat"          },
+    {0x86, PL_DEF_BG, PL_BLUE_DARK,  WANDER,     1, true,  "Firefly"      },
 
     // 5 - 9
-    {'c', PL_DEF_BG, PL_CYAN_DARK, AGGRESSIVE, 2, true, "Crocodile"},
-    {'u', PL_DEF_BG, PL_SAND, WANDER, 1, true, "Deer"},
-    {' ', BLANK, BLANK, UNDEF, 1, false, ""},
+    {'c',  PL_DEF_BG, PL_CYAN_DARK,  AGGRESSIVE, 2, true,  "Crocodile"    },
+    {'u',  PL_DEF_BG, PL_SAND,       AFRAID,     1, true,  "Deer"         },
+    {' ',  BLANK,     BLANK,         UNDEF,      1, false, ""             },
+    {0xEA, PL_DEF_BG, PL_GRAY_LIGHT, STILL,      1, true,  "Statue"       },
 };
 #define ET_WRONG                                                               \
     (entity_type){'?', PINK, YELLOW, UNDEF, false, "something wrong..."}
@@ -47,6 +48,7 @@ entity *new_entity(int x, int y, int type)
     e->type     = type;
     e->en_behav = ent_types[type].default_behav;
     e->tick     = 0;
+
     for (int i = 0; i < NUM_EFFECT; i++) {
         e->effects[i] = 0;
     }
@@ -54,6 +56,7 @@ entity *new_entity(int x, int y, int type)
     e->health     = 3;
     e->light      = NULL;
     e->target     = NULL;
+    e->info_menu  = NULL;
     return e;
 }
 
@@ -287,16 +290,8 @@ void player_interact(entity *e, entity *p, level *lev)
         p->y                         = e->y;
         remove_entity(lev, e);
         break;
+    case ET_STATUE:
+        new_message("The statue does not tilt");
+        break;
     }
-}
-
-void print_et_description(char *str, int size, entity e)
-{
-    if (e.en_behav == AGGRESSIVE)
-        snprintf(str, size, "%s%s", get_en_type(e).description,
-                 " (aggressive)");
-    else if (e.en_behav == AFRAID)
-        snprintf(str, size, "%s%s", get_en_type(e).description, " (afraid)");
-    else
-        strncpy(str, get_en_type(e).description, size);
 }
