@@ -1,20 +1,23 @@
 #include "song.h"
+#include "entity/entity.h"
 #include "entity/player.h"
 #include "level/level.h"
 #include "logger.h"
+#include "utils.h"
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 char songs[SONG_NUM][SONG_LEN];
-bool discovered[SONG_NUM] = {0};
+bool discovered[SONG_NUM];
 
 int notes                                  = 0;
 char buffer[SONG_LEN]                      = {'\0'};
 char descriptions[SONG_LEN][SONG_DESC_LEN] = {
     "None",               // 0
     "Song of light",      // 1
-    "Song of taming",     // 2
+    "Song of calm",       // 2
     "Song of fear",       // 3
     "Song of mapping",    // 4
     "Song of levitation", // 5
@@ -24,8 +27,10 @@ void init_songs()
 {
     // i = 1 because 0 is SONG_NONE
     for (int i = 1; i < SONG_NUM; i++) {
+        // for debug only!
+        discovered[i] = true;
         for (int j = 0; j < SONG_LEN; j++) {
-            songs[i][j] = i + 64;
+            songs[i][j] = rand() % (MAX_NOTE - 'A' + 1) + 65;
         }
     }
 }
@@ -68,11 +73,54 @@ bool confirm_notes(level *lev)
     }
     discovered[i] = 1;
 
+    entity *p = get_player_data()->player;
+    list *iter;
+    entity *e;
+
     // ACTUAL SONG LOGIC HERE
     switch (i) {
     case SONG_LIGHT:
-        get_player_data()->magic_light = 50;
+#define SONG_LIGHT_TURNS 50
+        get_player_data()->magic_light = SONG_LIGHT_TURNS;
+        p->light->radius               = SONG_LIGHT_TURNS / 5.0;
+        p->light->strength             = (SONG_LIGHT_TURNS / 5.0) + 2;
         break;
+    case SONG_TAME:
+        iter = lev->entities->next;
+        while (iter) {
+            e = iter->arg;
+            // an entity chills out if...
+            if ((e->en_behav == WANDER ||
+                 e->en_behav == AFRAID) // it's afraid (or already chill)
+                && get_light(lev, e->x, e->y, CH_FOV) // it is in fov
+                && e->type != ET_PLAYER)              // it is not the player
+                set_effect(e, EFF_CALM, 30);
+            iter = iter->next;
+        }
+        break;
+    case SONG_FEAR:
+        iter = lev->entities->next;
+        while (iter) {
+            e = iter->arg;
+            // an entity chills out if...
+            if ((e->en_behav == WANDER || e->en_behav == AFRAID ||
+                 e->en_behav == AGGRESSIVE) // its not a statue or similar
+                && get_light(lev, e->x, e->y, CH_FOV) // it is in fov
+                && e->type != ET_PLAYER)              // it is not the player
+                set_effect(e, EFF_FEAR, 30);
+            iter = iter->next;
+        }
+        break;
+    case SONG_MAP:
+#define SONG_MAP_DIST 20
+#define SONG_MAP_DIST_SQ 400
+        for (int xx = -SONG_MAP_DIST; xx <= SONG_MAP_DIST; xx++) {
+            for (int yy = -SONG_MAP_DIST; yy <= SONG_MAP_DIST; yy++) {
+                if (xx * xx + yy * yy < SONG_MAP_DIST_SQ) {
+                    set_memory(lev, p->x + xx, p->y + yy, true);
+                }
+            }
+        }
     default:
         break;
     }
@@ -104,6 +152,8 @@ void print_songs_info(char *str)
              "%s",
              buffer, known_songs);
 }
+
+const char *get_song_at_index(song_index si) { return songs[si]; }
 
 song_index get_song_index(char song[SONG_LEN])
 {

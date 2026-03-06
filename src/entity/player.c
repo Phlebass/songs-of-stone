@@ -23,11 +23,9 @@ struct player_data *get_player_data() { return &player_data; }
 
 void update_player(level *lev)
 {
-    entity *p = player_data.player;
-
+    entity *p                 = player_data.player;
     player_data.player_fov->x = p->x;
     player_data.player_fov->y = p->y;
-    cast_light(lev, player_data.player_fov);
 
     // particular effects
     if (p->type == ET_PLAYER && get_total_light(lev, p->x, p->y) <= 0) {
@@ -40,15 +38,19 @@ void update_player(level *lev)
         p->light->radius   = player_data.magic_light / 5.0;
         p->light->strength = p->light->radius + 2;
         player_data.magic_light--;
+    } else {
+        p->light->radius   = 0;
+        p->light->strength = 0;
     }
 
-    // consequences of effects
+// consequences of effects
+#define DARK_COUNT 10
     if (p->type == ET_PLAYER) {
-        if (p->effects[EFF_DARK] == 5) {
+        if (p->effects[EFF_DARK] == DARK_COUNT) {
             new_message("You feel a presence assembling in the dark...");
-        } else if (p->effects[EFF_DARK] == 10) {
-            new_message("The dark feels heavy and aggressive...");
-        } else if (p->effects[EFF_DARK] >= 15) {
+        } else if (p->effects[EFF_DARK] == DARK_COUNT * 2) {
+            new_message("The dark feels heavy and aggressive... run!");
+        } else if (p->effects[EFF_DARK] >= DARK_COUNT * 3) {
             hit_entity(p, 1, lev);
         }
     }
@@ -59,9 +61,19 @@ bool player_jump(level *lev, int tx, int ty)
     entity *p = player_data.player;
     if (DIST_SQ(p->x, p->y, tx, ty) == 5 &&
         !get_solid_or_occupied(lev, tx, ty)) {
-        p->x = tx;
-        p->y = ty;
+        teleport_player(tx, ty);
         return true;
     }
     return false;
+}
+
+void teleport_player(int nx, int ny)
+{
+    entity *p                 = player_data.player;
+    p->x                      = nx;
+    p->y                      = ny;
+    p->light->x               = nx;
+    p->light->y               = ny;
+    player_data.player_fov->x = nx;
+    player_data.player_fov->y = ny;
 }

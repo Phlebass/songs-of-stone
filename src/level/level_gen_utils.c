@@ -2,8 +2,10 @@
 #include "level_gen_utils.h"
 #include "../entity/entity.h"
 #include "../entity/player.h"
+#include "../entity/statue.h"
 #include "level.h"
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 bool rect_collide(rect r1, rect r2)
@@ -194,6 +196,7 @@ bool *cellular_cave(int w, int h)
 
 void draw_shrine(struct level *lev, int x, int y, int tile_floor, int tile_wall)
 {
+    printf("drawing a shrine...");
     for (int i = 0; i < 5; i++) {
         for (int j = 0; j < 5; j++) {
             if (i != 0 && i != 4 && j != 0 && j != 4)
@@ -202,8 +205,8 @@ void draw_shrine(struct level *lev, int x, int y, int tile_floor, int tile_wall)
                 set_tile(lev, x + i, y + j, tile_wall);
         }
     }
-    entity *e = new_entity(x + 2, y + 2, ET_STATUE);
-    add_entity(lev, e);
+    add_entity(lev, take_statue(x + 2, y + 2));
+    printf("i have taken and inserted a statue...\n");
     add_light_source(lev, new_light_source(x + 2, y + 2, 5.5, CH_LIGHT));
 }
 

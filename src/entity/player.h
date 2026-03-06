@@ -20,5 +20,7 @@ struct player_data *get_player_data();
 
 void update_player(struct level *lev);
 bool player_jump(struct level *lev, int tx, int ty);
+// changes x and y of player, light, fov
+void teleport_player(int nx, int ny);
 
 #endif

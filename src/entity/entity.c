@@ -3,6 +3,7 @@
 #include "../level/light.h"
 #include "../logger.h"
 #include "../renderer.h"
+#include "../song.h"
 #include "player.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,8 +41,12 @@ entity_type get_en_type(entity e)
     return ET_WRONG;
 }
 
-entity *new_entity(int x, int y, int type)
+// updates the hint notes for the bat
+static void bat_set_notes(entity *e);
+
+entity *new_entity(int x, int y, entity_type_index type)
 {
+    // standard init
     entity *e   = malloc(sizeof(entity));
     e->x        = x;
     e->y        = y;
@@ -49,7 +54,7 @@ entity *new_entity(int x, int y, int type)
     e->en_behav = ent_types[type].default_behav;
     e->tick     = 0;
 
-    for (int i = 0; i < NUM_EFFECT; i++) {
+    for (int i = 0; i < EFFECT_NUM; i++) {
         e->effects[i] = 0;
     }
     e->max_health = 3;
@@ -57,6 +62,32 @@ entity *new_entity(int x, int y, int type)
     e->light      = NULL;
     e->target     = NULL;
     e->info_menu  = NULL;
+
+    // type-specific stuff
+    switch (type) {
+    case ET_BAT:
+        e->target = get_player_data()->player;
+        e->hint   = "123";
+        bat_set_notes(e);
+        break;
+    case ET_FIREFLY:
+        e->light           = new_light_source(x, y, 3.5, CH_LIGHT);
+        e->light->strength = 5;
+    case ET_CROC:
+        e->target = get_player_data()->player;
+        break;
+    case ET_DEER:
+        e->target = get_player_data()->player;
+        break;
+    case ET_PLAYER:
+    case ET_STAIRS_UP:
+    case ET_STAIRS_DOWN:
+    case ET_SHADOW:
+    case ET_STATUE:
+    default:
+        break;
+    }
+
     return e;
 }
 
@@ -67,33 +98,15 @@ void free_entity(entity *e)
     free(e);
 }
 
-entity *new_firefly(int x, int y)
+static void bat_set_notes(entity *e)
 {
-    entity *e          = new_entity(x, y, ET_FIREFLY);
-    e->light           = new_light_source(x, y, 3, CH_LIGHT);
-    e->light->strength = 5;
-    return e;
-}
-
-entity *new_bat(int x, int y, entity *p)
-{
-    entity *e = new_entity(x, y, ET_BAT);
-    e->target = p;
-    return e;
-}
-
-entity *new_deer(int x, int y, entity *p)
-{
-    entity *e = new_entity(x, y, ET_DEER);
-    e->target = p;
-    return e;
-}
-
-entity *new_croc(int x, int y, entity *p)
-{
-    entity *e = new_entity(x, y, ET_CROC);
-    e->target = p;
-    return e;
+    int song_start   = rand() % (SONG_LEN - 2);
+    const char *song = get_song_at_index(SONG_MAP);
+    e->hint          = malloc(sizeof(char) * 4);
+    e->hint[0]       = song[song_start];
+    e->hint[1]       = song[song_start + 1];
+    e->hint[2]       = song[song_start + 2];
+    e->hint[3]       = '\0';
 }
 
 // some local update functions
@@ -108,10 +121,19 @@ void update_entity(struct entity *e, struct level *lev)
     if (e->tick == 1024)
         e->tick = 0;
 
+    // tame and fear effects are about to expire
+    if (e->effects[EFF_FEAR] == 1 || e->effects[EFF_CALM] == 1) {
+        e->en_behav = get_en_type(*e).default_behav;
+    }
+
     // effects: every turn they count down
-    for (int i = 0; i < NUM_EFFECT; i++) {
+    for (int i = 0; i < EFFECT_NUM; i++) {
         if (e->effects[i] > 0)
             e->effects[i]--;
+    }
+
+    if (e->type == ET_BAT && e->tick % 20 == 0) {
+        bat_set_notes(e);
     }
 
     // actual update
@@ -155,10 +177,8 @@ void update_entity(struct entity *e, struct level *lev)
     if (e->light) {
         e->light->x = e->x;
         e->light->y = e->y;
-        cast_light(lev, e->light);
     }
 
-    // this must be after the lights
     if (e->type == ET_PLAYER)
         update_player(lev);
 }
@@ -270,28 +290,62 @@ void player_interact(entity *e, entity *p, level *lev)
     case ET_SHADOW:
         break;
     case ET_BAT:
-        new_message("The bat squeaks; he's terrified!");
+        if (e->en_behav == AFRAID)
+            new_message("The bat squeaks; he's terrified!");
+        else {
+            char buf[LOG_MAX_CHARS];
+            snprintf(buf, LOG_MAX_CHARS,
+                     "The bat sings to see. You hear the notes %3s", e->hint);
+            new_message(buf);
+        }
         break;
     case ET_FIREFLY:
-        new_message("The firefly doesn't seem to care");
+        if (e->en_behav == AFRAID)
+            new_message("The firefly just wants to get away.");
+        else
+            new_message("The firefly doesn't seem to care.");
         break;
     case ET_CROC:
-        new_message("The crocodile is angry!");
+        if (e->en_behav == AGGRESSIVE)
+            new_message("The crocodile is angry!");
+        else if (e->en_behav == WANDER)
+            new_message("The crocodile seems scared... of you!?");
         break;
     case ET_DEER:
         if (get_player_data()->is_riding) {
-            new_message(
-                "The deer exchanges glances with the deer you are riding");
+            new_message("The deer looks at you and you mount, puzzled.");
             break;
+        } else if (e->en_behav == AFRAID) {
+            new_message("The deer is desperately trying to escape!");
+        } else {
+            new_message("You convince the deer to let you ride it.");
+            get_player_data()->is_riding = true;
+            p->x                         = e->x;
+            p->y                         = e->y;
+            remove_entity(lev, e);
+            free_entity(e);
         }
-        new_message("You convince the deer to let you ride him");
-        get_player_data()->is_riding = true;
-        p->x                         = e->x;
-        p->y                         = e->y;
-        remove_entity(lev, e);
         break;
     case ET_STATUE:
         new_message("The statue does not tilt");
         break;
     }
+}
+
+void set_effect(entity *e, effect ei, int n)
+{
+    if (ei < 0 || ei >= EFFECT_NUM)
+        return;
+    if (ei == EFF_FEAR)
+        e->en_behav = AFRAID;
+    else if (ei == EFF_CALM)
+        e->en_behav = WANDER;
+    e->effects[ei] = n;
+}
+
+int get_effect_counter(entity e, effect ei)
+{
+    if (ei < 0 || ei >= EFFECT_NUM)
+        return -1;
+    return e.effects[ei];
 }

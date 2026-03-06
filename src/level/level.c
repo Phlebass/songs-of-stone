@@ -1,5 +1,6 @@
 #include "level.h"
 #include "../entity/entity.h"
+#include "../entity/player.h"
 #include "../options.h"
 #include "../renderer.h"
 #include "../utils.h"
@@ -75,21 +76,40 @@ void set_base_light(level *lev, float l)
 void update_level(level *lev)
 {
 
-    // lights
+    // evaluate fov (the player might have moved)
+    // the player light is not updated
     reset_light(lev, CH_FOV);
+    cast_light(lev, get_player_data()->player_fov);
+
+    // proper entity update
+    // the lights are that of the "previous turn"
+    // but the fov is "new" (see above)
+    // most entities don't care about light, some do care about fov
+    list *iter = lev->entities->next;
+    entity *e;
+    while (iter) {
+        e = iter->arg;
+        update_entity(e, lev);
+        iter = iter->next;
+    }
+
+    // light update
     reset_light(lev, CH_LIGHT);
-    list *iter = lev->light_sources->next;
+
+    // level lights
+    iter = lev->light_sources->next;
     while (iter) {
         cast_light(lev, iter->arg);
         iter = iter->next;
     }
 
-    // entities
+    // entity lights
     iter = lev->entities->next;
-    entity *e;
+    light_source *el;
     while (iter) {
-        e = iter->arg;
-        update_entity(e, lev);
+        el = ((entity *)iter->arg)->light;
+        if (el)
+            cast_light(lev, el);
         iter = iter->next;
     }
 }
@@ -295,8 +315,20 @@ bool get_solid_or_occupied(level *lev, int x, int y)
     if (get_solid(lev, x, y)) {
         return true;
     }
-    entity *e = get_entity_at(lev, x, y);
-    return (e != NULL && get_en_type(*e).solid);
+
+    // we dont use get_entity_at because we may have more entities (ie stairs
+    // and another)
+    list *iter = lev->entities->next;
+    entity *e  = NULL;
+    while (iter) {
+        e = iter->arg;
+        if (e->x == x && e->y == y && get_en_type(*e).solid) {
+            return true;
+        }
+        iter = iter->next;
+    }
+
+    return false;
 }
 
 void set_tile(level *lev, int x, int y, int t)

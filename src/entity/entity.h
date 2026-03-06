@@ -16,7 +16,7 @@ typedef enum entity_behaviour {
     AGGRESSIVE = 4
 } entity_behaviour;
 
-#define NUM_EFFECT 4
+#define EFFECT_NUM 4
 typedef enum effect {
     EFF_DARK = 0, // in a dark tile
     EFF_STUN = 1,
@@ -66,7 +66,7 @@ struct entity {
 
     // +1 every update
     int tick;
-    unsigned int effects[NUM_EFFECT];
+    unsigned int effects[EFFECT_NUM];
 
     int max_health;
     int health;
@@ -75,17 +75,14 @@ struct entity {
     struct light_source *light;
     struct entity *target; // for aggressive and afraid monsters
     struct menu *info_menu;
+    char *hint;
 
     struct teleport_target t_target;
 };
 typedef struct entity entity;
 
-entity *new_entity(int x, int y, int type);
+entity *new_entity(int x, int y, entity_type_index type);
 void free_entity(entity *e);
-entity *new_firefly(int x, int y);
-entity *new_bat(int x, int y, entity *p);
-entity *new_deer(int x, int y, entity *p);
-entity *new_croc(int x, int y, entity *p);
 
 void update_entity(struct entity *e, struct level *lev);
 bool move_entity(entity *e, struct level *lev, int dx, int dy);
@@ -94,5 +91,9 @@ void hit_entity(entity *e, int hp, struct level *lev);
 entity_type get_en_type(entity e);
 
 void player_interact(entity *e, entity *p, struct level *lev);
+
+// also changes the entity behaviour
+void set_effect(entity *e, effect, int i);
+int get_effect_counter(entity e, effect);
 
 #endif

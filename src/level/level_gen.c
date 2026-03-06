@@ -22,9 +22,9 @@ struct level *generate_plains(int w, int h, int tile_floor, int tile_tree)
 
     for (int i = 0; i < w * h; i++) {
         int r = rand() % 100;
-        if (tiles[i] && r < 40) {
+        if (tiles[i] && r < 20) {
             lev->tiles[i] = tile_tree;
-        } else if (tiles[i] && r < 60) {
+        } else if (tiles[i] && r < 40) {
             lev->tiles[i] = TILE_GRASS_HIGH;
         } else if (!tiles[i] && r < 5) {
             lev->tiles[i] = TILE_GRASS_HIGH;
@@ -64,6 +64,7 @@ level *generate_village(int width, int height, int tile_wall, int tile_outside,
 #define MAXW 10
 #define MAXH 10
     int n_rooms      = (width * height) / ((MAXW + 3) * (MAXH + 3));
+    int n_shrines    = 3;
     int curr_n_rooms = 0;
     int i            = 0;
     // data of the new room to add
@@ -71,7 +72,7 @@ level *generate_village(int width, int height, int tile_wall, int tile_outside,
     rect r;
     light_source *l;
 
-    rect rooms[n_rooms];
+    rect rooms[n_rooms + n_shrines];
 
     while (curr_n_rooms < n_rooms && i < n_rooms * 50) {
         nrx = RAND_RANGE(1, width - 5);
@@ -131,6 +132,30 @@ level *generate_village(int width, int height, int tile_wall, int tile_outside,
         i++;
     }
 
+    i = 0;
+    while (curr_n_rooms < n_rooms + n_shrines && i < 100) {
+        nrx = rand() % (width - 5);
+        nry = rand() % (height - 5);
+
+        // check for collisions
+        bool collision = false;
+        for (int pr = 0; pr < curr_n_rooms; pr++) {
+            if (rect_collide((rect){nrx, nry, 5, 5}, (rooms[pr]))) {
+                collision = true;
+                break;
+            }
+        }
+        if (collision) {
+            i++;
+            continue;
+        }
+        rooms[curr_n_rooms] = (rect){nrx, nry, 5, 5};
+        curr_n_rooms++;
+        i++;
+
+        draw_shrine(lev, nrx, nry, TILE_MARBLE_FLOOR, TILE_MARBLE_WALL);
+    }
+
     // stairs
     int su, sd;
     su = rand() % n_rooms;
@@ -174,6 +199,7 @@ level *generate_caves(int w, int h, int tile_wall, int tile_floor)
     insert_random_shrine(lev, TILE_MARBLE_FLOOR, TILE_MARBLE_WALL);
     insert_random_shrine(lev, TILE_MARBLE_FLOOR, TILE_MARBLE_WALL);
 
+    printf("addinbg lights...\n");
     // some random lights
     int n_lights = w * h / 100;
     for (int i = 0; i < n_lights; i++) {
@@ -182,6 +208,7 @@ level *generate_caves(int w, int h, int tile_wall, int tile_floor)
         add_light_source(lev, ls);
     }
 
+    printf("adding bats...\n");
     insert_random_stairs(lev);
     insert_random_monsters(lev, w * h / 200, ET_BAT);
 

@@ -30,6 +30,8 @@ void get_song_buffer(char *str);
 bool confirm_notes(struct level *);
 void print_songs_info(char *str);
 
+// returns 0 if no match
 song_index get_song_index(char song[SONG_LEN]);
+const char *get_song_at_index(song_index si);
 
 #endif

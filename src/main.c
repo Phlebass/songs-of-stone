@@ -1,4 +1,5 @@
 #include "main.h"
+#include "entity/statue.h"
 #include "logger.h"
 #include "menu.h"
 #include "options.h"
@@ -48,6 +49,7 @@ int main()
     entity *player = get_player_data()->player;
 
     // LEVELS: generation and linking
+    generate_statues();
 
     levels[0] = generate_plains(MAP_W, MAP_H, TILE_GRASS, TILE_TREE);
     levels[1] =
@@ -98,8 +100,9 @@ int main()
     level *lev = levels[0];
 
     add_player(lev, player);
-    player->x         = lev->spawn_x;
-    player->y         = lev->spawn_y;
+    player->x = lev->spawn_x;
+    player->y = lev->spawn_y;
+    update_player(lev);
     bool player_acted = true;
 
     int dpx, dpy;
@@ -118,6 +121,8 @@ int main()
                 e   = get_entity_at(lev, player->x + dpx, player->y + dpy);
                 if (move_entity(player, lev, dpx, dpy)) {
                     player_acted = true;
+                    // also updates player lights
+                    teleport_player(player->x, player->y);
                 } else if (e) {
                     player_interact(e, player, lev);
                     player_acted = true;
@@ -135,8 +140,7 @@ int main()
                     remove_entity(lev, player);
                     lev = levels[tl];
                     add_player(lev, player);
-                    player->x    = e->t_target.x;
-                    player->y    = e->t_target.y;
+                    teleport_player(e->t_target.x, e->t_target.y);
                     player_acted = true;
                 }
                 break;
@@ -146,7 +150,9 @@ int main()
             case PLAY_UNRIDE:
                 if (get_player_data()->is_riding) {
                     get_player_data()->is_riding = false;
-                    e = new_deer(player->x, player->y, player);
+                    // spawn a dear
+                    e         = new_entity(player->x, player->y, ET_DEER);
+                    e->target = player;
                     add_entity(lev, e);
                     // update to let it go to an adiacent tile
                     update_entity(e, lev);
