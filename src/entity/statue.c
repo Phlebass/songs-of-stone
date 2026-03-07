@@ -4,18 +4,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define STATUES_NUM 10
+#define STATUES_NUM 15
 struct statue *statues;
 int statues_head = 0;
 
-const char *ruin_chars = "*#+.'";
+const char *ruin_chars = "*.'\"-";
 #define RAND_RUIN_CHAR ruin_chars[rand() % 5];
 
 // types of statues
 // see song_index in song.h
 struct statue statue_archetypes[] = {
     // 0: none
-    {"Ruinedstatue",
+    {"Ruined statue",
      "The statue is too ruined "
      "to recognise anything",             ""},
     // 1: light
@@ -23,7 +23,7 @@ struct statue statue_archetypes[] = {
      "One hand held up towards the light\n"
      "She chants an hymn to brightness.", ""},
     // 2: tame
-    {"Statue of a monkey peasant",
+    {"Statue of a monkey pilgrim",
      "He sits below a wide old tree\n"
      "and sings with all of nature.",     ""},
     // 3:fear
@@ -72,10 +72,10 @@ struct entity *take_statue(int x, int y)
     }
 
     // generate an info menu
-#define __L (STATUE_TITL_LEN + STATUE_DESC_LEN + SONG_LEN)
+#define __L (STATUE_TITL_LEN + STATUE_DESC_LEN + SONG_LEN + 10)
     char buf[__L];
-    snprintf(buf, __L, "%s\n%s\n%s", s.title, s.description, s.song);
-    e->info_menu = new_menu(20, 20, buf);
+    snprintf(buf, __L, "%s\n\n%s\n\n%s", s.title, s.description, s.song);
+    e->info_menu = new_menu(MENU_DEF_X, MENU_DEF_Y, buf);
 
     return e;
 }

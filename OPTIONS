@@ -1,20 +1,22 @@
 # Options
 
-# screen size: currently ignored!
+# screen size
 width  = 800
 height = 600
 
-
-# check res/spritesheet for supported grid sizes
-#currently ignored!
+# grid size
+# check res/spritesheet for supported values
+# You can add your own spritesheet, calling it wh.png (eg 3232.png or 812.png)
+# For everything to work as intended, the background should be transparent
+# and the letters should be white.
 gridw  = 16
 gridh  = 16
 
 # movement
-mov_nn = k
-mov_ss = j
-mov_ee = l
-mov_ww = h
+mov_n  = k
+mov_s  = j
+mov_e  = l
+mov_w  = h
 mov_ne = u
 mov_nw = y
 mov_se = n
@@ -27,4 +29,5 @@ up     = <
 down   = >
 jump   = f
 unride = c
-cast   = z
+sing   = z
+map    = m

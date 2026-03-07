@@ -29,9 +29,12 @@ level *new_level(int w, int h)
 
     lev->memory = calloc(w * h, sizeof(int));
 
-    // Light sources
     lev->light_sources = new_list();
     lev->entities      = new_list();
+
+    for (int i = 0; i < MAX_LEV_LINKS; i++) {
+        lev->links[i] = NULL;
+    }
 
     return lev;
 }
@@ -253,6 +256,33 @@ void print_level(level *lev, const char *path)
     UnloadImage(level_img);
 }
 
+Image print_level_map(level *lev)
+{
+    Image level_img = GenImageColor(lev->width, lev->height, BLACK);
+    Color c;
+    entity *e;
+    for (int x = 0; x < lev->width; x++) {
+        for (int y = 0; y < lev->height; y++) {
+            c = BLANK;
+            if (get_memory(lev, x, y)) {
+                if (get_solid(lev, x, y))
+                    c = PL_GRAY_WHITE;
+                else
+                    c = PL_GRAY_DARK;
+                e = get_entity_at(lev, x, y);
+                if (e && (e->type == ET_STAIRS_UP || e->type == ET_STAIRS_DOWN))
+                    c = PL_SAND;
+                else if (e && e->type == ET_STATUE)
+                    c = PL_CYAN_LIGHT;
+            }
+            ImageDrawPixel(&level_img, x, y, c);
+        }
+    }
+    entity *p = get_player_data()->player;
+    ImageDrawPixel(&level_img, p->x, p->y, PL_ORANGE);
+    return level_img;
+}
+
 void reset_light(level *lev, light_channel ch)
 {
     for (int i = 0; i <= lev->width * lev->height; i++) {
@@ -367,4 +397,36 @@ void add_light(level *lev, int x, int y, float l, light_channel ch)
     if (lev->light[ch][x + y * lev->width] >= l)
         return;
     lev->light[ch][x + y * lev->width] = l;
+}
+
+void free_level(level *lev)
+{
+    free(lev->tiles);
+
+    // Light: one grid for every channel
+    for (int i = 0; i < N_CHANNELS; i++) {
+        free(lev->light[i]);
+    }
+    if (lev->light)
+        free(lev->light);
+
+    free(lev->memory);
+
+    list *iter = lev->light_sources->next;
+    while (iter) {
+        if (iter->arg)
+            free((light_source *)iter->arg);
+        iter = iter->next;
+    }
+    destroy_list(lev->light_sources);
+
+    iter = lev->entities->next;
+    while (iter) {
+        if (iter->arg)
+            free_entity(iter->arg);
+        iter = iter->next;
+    }
+    destroy_list(lev->light_sources);
+
+    free(lev);
 }

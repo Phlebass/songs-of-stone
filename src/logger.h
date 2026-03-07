@@ -12,6 +12,7 @@ struct log_handler {
 // there is one global logger
 void new_message(const char *mes);
 void get_last_message(char *s);
+// messages are copyed in the s string
 void get_messages(char *s);
 int get_show_log_counter();
 void decrement_show_log_counter();

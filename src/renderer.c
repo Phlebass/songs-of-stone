@@ -3,9 +3,12 @@
 #include "menu.h"
 #include "options.h"
 #include <stdio.h>
+#include <string.h>
 
 #define FONT_PATH_R "res/fonts/SourceCodePro-Medium.ttf"
 #define FONT_PATH_B "res/fonts/SourceCodePro-Bold.ttf"
+
+#define BG_MENU_COLOR (Color){0, 0, 0, 220}
 
 Texture letters_spsh;
 Font font_regular;
@@ -61,13 +64,33 @@ void draw_char(unsigned char c, float x, float y, Color cback, Color cmain,
     DrawTextureRec(letters_spsh, r, (Vector2){x, y}, cmain);
 }
 
+// padding
+#define _PADX 10
+#define _PADY 8
+
 void draw_text(float x, float y, const char *txt, Color c)
 {
+    // we are assuming the font to be monospace!
+    int len        = strlen(txt);
+    GlyphInfo info = GetGlyphInfo(font_regular, 'M');
+    float gw       = info.advanceX ? info.advanceX : info.image.width;
+
+    DrawRectangle(x - _PADX, y - _PADY, len * gw + 2 * _PADX,
+                  font_regular.baseSize + 2 * _PADY, BG_MENU_COLOR);
     DrawTextEx(font_regular, txt, (Vector2){x, y}, DEF_FONT_SIZE, 0, c);
 }
 
 void draw_menu(menu m)
 {
+    // we are assuming the font to be monospace!
+    GlyphInfo info   = GetGlyphInfo(font_regular, 'M');
+    float gw         = info.advanceX ? info.advanceX : info.image.width;
+    float w          = m.columns * gw;
+    int line_spacing = 0;
+    float h          = m.rows * (font_regular.baseSize + line_spacing);
+    DrawRectangle(m.x - _PADX, m.y - _PADY, w + 2 * _PADX, h + 2 * _PADY,
+                  BG_MENU_COLOR);
+    SetTextLineSpacing(0);
     DrawTextEx(font_regular, m.text, (Vector2){m.x, m.y}, DEF_FONT_SIZE, 0,
                WHITE);
 }

@@ -4,7 +4,7 @@
 
 static struct screen_options screen_opt = {
     .width       = 800,
-    .height      = 600,
+    .height      = 500,
     .grid_width  = 16,
     .grid_height = 16,
     .scale       = 1,
@@ -29,34 +29,55 @@ static struct key_options key_opt = {
     .jump   = 'f',
     .unride = 'c',
     .cast   = 'z',
+    .map    = 'm',
 };
 
 void read_options()
 {
     FILE *opt_file = fopen(OPT_FILE_PATH, "r");
     char key[10]   = {};
-    char value;
+    int value; // which can also be a char...
 
     if (opt_file == NULL) {
         printf("Could not find options file\n");
     }
 
+    // matches screen options
     int matched = 0;
     while (1) {
-        matched = fscanf(opt_file, "%9s = %c\n", key, &value);
+        matched = fscanf(opt_file, "%9s = %d\n", key, &value);
         if (matched == EOF)
             break;
         else if (matched == 2) {
             // note: strcmp = 0 if they match...
+            if (!strcmp(key, "width"))
+                screen_opt.width = value;
+            else if (!strcmp(key, "height"))
+                screen_opt.height = value;
+            else if (!strcmp(key, "gridw"))
+                screen_opt.grid_width = value;
+            else if (!strcmp(key, "gridh"))
+                screen_opt.grid_height = value;
+        }
+    }
 
-            // KEYS
-            if (!strcmp(key, "mov_nn"))
+    rewind(opt_file);
+
+    // matches key options
+    matched = 0;
+    while (1) {
+        matched = fscanf(opt_file, "%9s = %c\n", key, (char *)&value);
+        if (matched == EOF)
+            break;
+        else if (matched == 2) {
+            // note: strcmp = 0 if they match...
+            if (!strcmp(key, "mov_n"))
                 key_opt.n = value;
-            else if (!strcmp(key, "mov_ss"))
+            else if (!strcmp(key, "mov_s"))
                 key_opt.s = value;
-            else if (!strcmp(key, "mov_ee"))
+            else if (!strcmp(key, "mov_e"))
                 key_opt.e = value;
-            else if (!strcmp(key, "mov_ww"))
+            else if (!strcmp(key, "mov_w"))
                 key_opt.w = value;
             else if (!strcmp(key, "mov_ne"))
                 key_opt.ne = value;
@@ -78,8 +99,10 @@ void read_options()
                 key_opt.jump = value;
             else if (!strcmp(key, "unride"))
                 key_opt.unride = value;
-            else if (!strcmp(key, "cast"))
+            else if (!strcmp(key, "sing"))
                 key_opt.cast = value;
+            else if (!strcmp(key, "map"))
+                key_opt.map = value;
         }
     }
 }

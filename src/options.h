@@ -30,6 +30,7 @@ struct key_options {
     int jump;
     int unride;
     int cast;
+    int map;
 };
 
 void read_options();

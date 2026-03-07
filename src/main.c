@@ -1,15 +1,13 @@
 #include "main.h"
 #include "entity/statue.h"
+#include "level/dungeon_builder.h"
 #include "logger.h"
 #include "menu.h"
 #include "options.h"
 #include "song.h"
 
-#define NUM_LEVELS 5
+#define NUM_LEVELS 11
 level *levels[NUM_LEVELS];
-
-#define MAP_W 40
-#define MAP_H 30
 
 int main()
 {
@@ -41,6 +39,8 @@ int main()
     int action_data[ACTION_DATA_SIZE];
 
     init_menus();
+    Texture2D map_texture;
+    printf("Done with menus!\n");
 
     // PLAYER
     init_player_data();
@@ -50,51 +50,7 @@ int main()
 
     // LEVELS: generation and linking
     generate_statues();
-
-    levels[0] = generate_plains(MAP_W, MAP_H, TILE_GRASS, TILE_TREE);
-    levels[1] =
-        generate_village(MAP_W, MAP_H, TILE_WALL_WOOD, TILE_GRASS, TILE_FLOOR);
-    levels[2] = generate_cave_pond(MAP_W, MAP_H, TILE_WALL_STONE, TILE_GRASS,
-                                   TILE_WATER);
-    levels[3] = generate_caves(MAP_W, MAP_H, TILE_WALL_STONE, TILE_DIRT);
-    levels[4] =
-        generate_dungeon_loops(MAP_W, MAP_H, TILE_FLOOR, TILE_WALL_STONE);
-
-    // level *test = generate_caves(150, 100, TILE_WALL_STONE, TILE_DIRT);
-    // print_level(test, "exports/test.png");
-
-    printf("levels are generated!\n");
-
-    entity *stairs_up[NUM_LEVELS];
-    entity *stairs_down[NUM_LEVELS];
-    for (int i = 0; i < NUM_LEVELS; i++) {
-        stairs_up[i]   = get_stairs_up(levels[i]);
-        stairs_down[i] = get_stairs_down(levels[i]);
-    }
-
-#define LINK_UP(i)                                                             \
-    stairs_up[i]->t_target = (teleport_target)                                 \
-    {                                                                          \
-        i - 1, stairs_down[i - 1]->x, stairs_down[i - 1]->y                    \
-    }
-#define LINK_DOWN(i)                                                           \
-    stairs_down[i]->t_target = (teleport_target)                               \
-    {                                                                          \
-        i + 1, stairs_up[i + 1]->x, stairs_up[i + 1]->y                        \
-    }
-
-    stairs_up[0]->t_target = (teleport_target){-1, 0, 0};
-    LINK_DOWN(0);
-    LINK_UP(1);
-    LINK_DOWN(1);
-    LINK_UP(2);
-    LINK_DOWN(2);
-    LINK_UP(3);
-    LINK_DOWN(3);
-    LINK_UP(4);
-    stairs_down[4]->t_target = (teleport_target){-1, 0, 0};
-
-    printf("levels are linked together!\n");
+    build_dungeon(levels);
 
     // current level
     level *lev = levels[0];
@@ -108,6 +64,7 @@ int main()
     int dpx, dpy;
     entity *e = NULL;
 
+    printf("Hello %b?\n", WindowShouldClose());
     bool exit_window = false;
     while (!WindowShouldClose() && !exit_window) {
 
@@ -161,6 +118,13 @@ int main()
             case PLAY_OPEN_MENU:
                 gs = GS_MENU;
                 set_curr_menu(action_data[1]);
+                if (action_data[1] == MENU_MAP) {
+                    Image img = print_level_map(lev);
+                    UnloadTexture(map_texture);
+                    map_texture = LoadTextureFromImage(img);
+                    UnloadImage(img);
+                }
+
                 break;
             case PLAY_LOOK:
                 if (action_data[1] == JUMP && !get_player_data()->is_riding) {
@@ -208,7 +172,6 @@ int main()
                 break;
 
             case MENU_CHANGE:
-                // TODO find a less ugly way to deal with "actions"
                 if (get_curr_menu_index() == MENU_QUIT &&
                     action_data[1] == 'y') {
                     exit_window = true;
@@ -218,8 +181,13 @@ int main()
                     break;
                 } else if (get_curr_menu_index() == MENU_PAUSE &&
                            action_data[1] == 'p') {
-                    // update the text of the log menu
-                    get_messages(get_menu_at_index(MENU_LOG)->text);
+                    update_log_menu();
+                } else if (get_curr_menu_index() == MENU_PAUSE &&
+                           action_data[1] == 'm') {
+                    Image img = print_level_map(lev);
+                    UnloadTexture(map_texture);
+                    map_texture = LoadTextureFromImage(img);
+                    UnloadImage(img);
                 }
                 switch_curr_menu_link((char)action_data[1]);
                 break;
@@ -254,6 +222,18 @@ int main()
         //
         offset_x = opt.width / 2 - player->x * opt.grid_width;
         offset_y = opt.height / 2 - player->y * opt.grid_height;
+        if (opt.width / 2 > player->x * opt.grid_width)
+            offset_x = 0;
+        else if (lev->width * opt.grid_width < opt.width)
+            offset_x = 0;
+        else if (opt.width / 2 > (lev->width - player->x) * opt.grid_width)
+            offset_x = opt.width - lev->width * opt.grid_width;
+        if (opt.height / 2 > player->y * opt.grid_height)
+            offset_y = 0;
+        else if (lev->height * opt.grid_height < opt.height)
+            offset_y = 0;
+        else if (opt.height / 2 > (lev->height - player->y) * opt.grid_height)
+            offset_y = opt.height - lev->height * opt.grid_height;
 
         BeginDrawing();
         ClearBackground(BLACK);
@@ -271,6 +251,8 @@ int main()
         // MENU MODE
         if (gs == GS_MENU) {
             draw_menu(get_curr_menu());
+            if (get_curr_menu_index() == MENU_MAP)
+                DrawTextureEx(map_texture, (Vector2){20, 20}, 0, 3, WHITE);
 
             // LOOK MODE
         } else if (gs == GS_LOOK) {
@@ -313,9 +295,9 @@ int main()
 
             // SONG MODE
         } else if (gs == GS_SONG) {
-            char song_info[SONG_INFO_LEN];
-            print_songs_info(song_info);
-            draw_text(20, 20, song_info, WHITE);
+            print_songs_info(get_menu_at_index(MENU_SONG)->text);
+            update_menu_size(get_menu_at_index(MENU_SONG));
+            draw_menu(*get_menu_at_index(MENU_SONG));
         }
 
         EndDrawing();

@@ -105,6 +105,10 @@ bool process_input_play(int *data)
     } else if (car == opt.cast) {
         data[0] = PLAY_SONG;
         return true;
+    } else if (car == opt.map) {
+        data[0] = PLAY_OPEN_MENU;
+        data[1] = MENU_MAP;
+        return true;
     } else if (car == '?') {
         data[0] = PLAY_OPEN_MENU;
         data[1] = MENU_HELP;
@@ -190,7 +194,7 @@ bool process_input_song(int *data)
     if (IsKeyPressed(KEY_ESCAPE)) {
         data[0] = SONG_LEAVE;
         return true;
-    } else if (IsKeyPressed(KEY_ENTER)) {
+    } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
         data[0] = SONG_CONFIRM;
         return true;
     } else if (IsKeyPressed(KEY_DELETE) || IsKeyPressed(KEY_BACKSPACE)) {

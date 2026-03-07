@@ -48,6 +48,7 @@ void reset_light(level *lev, light_channel ch);
 // draw stuff
 void draw_level(level *lev, int offset_x, int offset_y);
 void print_level(level *lev, const char *path);
+struct Image print_level_map(level *lev);
 
 // utility functions
 int get_tile(level *lev, int x, int y);
@@ -77,5 +78,8 @@ void add_player(level *lev, struct entity *p);
 
 struct entity *get_stairs_up(level *lev);
 struct entity *get_stairs_down(level *lev);
+
+// also frees all entities and lights
+void free_level(level *lev);
 
 #endif

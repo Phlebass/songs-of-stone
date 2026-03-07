@@ -20,7 +20,7 @@ enum tile_type {
     TILE_FLOOR        = 2,
     TILE_GRASS        = 3,
     TILE_WALL_WOOD    = 4,
-    TILE_WALL_STONE   = 5,
+    TILE_WALL_ROCK    = 5,
     TILE_FAKE_WALL    = 6,
     TILE_WATER        = 7,
     TILE_WATER_DEEP   = 8,
@@ -30,6 +30,8 @@ enum tile_type {
     TILE_WINDOW       = 12,
     TILE_MARBLE_FLOOR = 13,
     TILE_MARBLE_WALL  = 14,
+    TILE_HOLE         = 15,
+    TILE_WALL_STONE   = 16,
 };
 
 tile get_tile_type(int);

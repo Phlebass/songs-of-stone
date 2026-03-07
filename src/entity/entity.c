@@ -27,7 +27,7 @@ static struct entity_type ent_types[NUM_ENT] = {
     {'c',  PL_DEF_BG, PL_CYAN_DARK,  AGGRESSIVE, 2, true,  "Crocodile"    },
     {'u',  PL_DEF_BG, PL_SAND,       AFRAID,     1, true,  "Deer"         },
     {' ',  BLANK,     BLANK,         UNDEF,      1, false, ""             },
-    {0xEA, PL_DEF_BG, PL_GRAY_LIGHT, STILL,      1, true,  "Statue"       },
+    {0xEA, PL_DEF_BG, PL_GRAY_WHITE, STILL,      1, true,  "Statue"       },
 };
 #define ET_WRONG                                                               \
     (entity_type){'?', PINK, YELLOW, UNDEF, false, "something wrong..."}
@@ -57,11 +57,12 @@ entity *new_entity(int x, int y, entity_type_index type)
     for (int i = 0; i < EFFECT_NUM; i++) {
         e->effects[i] = 0;
     }
-    e->max_health = 3;
-    e->health     = 3;
+    e->max_health = 5;
+    e->health     = 5;
     e->light      = NULL;
-    e->target     = NULL;
-    e->info_menu  = NULL;
+    // for non-player entities, the player is the default target
+    e->target    = (type == ET_PLAYER) ? NULL : get_player_data()->player;
+    e->info_menu = NULL;
 
     // type-specific stuff
     switch (type) {
@@ -73,14 +74,15 @@ entity *new_entity(int x, int y, entity_type_index type)
     case ET_FIREFLY:
         e->light           = new_light_source(x, y, 3.5, CH_LIGHT);
         e->light->strength = 5;
-    case ET_CROC:
-        e->target = get_player_data()->player;
         break;
-    case ET_DEER:
-        e->target = get_player_data()->player;
-        break;
-    case ET_PLAYER:
     case ET_STAIRS_UP:
+        e->light           = new_light_source(x, y, 2.7, CH_LIGHT);
+        e->light->strength = 5;
+        break;
+
+    case ET_CROC:
+    case ET_DEER:
+    case ET_PLAYER:
     case ET_STAIRS_DOWN:
     case ET_SHADOW:
     case ET_STATUE:
@@ -308,8 +310,10 @@ void player_interact(entity *e, entity *p, level *lev)
     case ET_CROC:
         if (e->en_behav == AGGRESSIVE)
             new_message("The crocodile is angry!");
-        else if (e->en_behav == WANDER)
+        else if (e->en_behav == AFRAID)
             new_message("The crocodile seems scared... of you!?");
+        else if (e->en_behav == AFRAID)
+            new_message("The crocodile seems oddly chill.");
         break;
     case ET_DEER:
         if (get_player_data()->is_riding) {

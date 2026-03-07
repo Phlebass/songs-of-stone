@@ -4,8 +4,8 @@
 #include "../entity/player.h"
 #include "../entity/statue.h"
 #include "level.h"
+#include "tile.h"
 #include <stdbool.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 bool rect_collide(rect r1, rect r2)
@@ -80,37 +80,51 @@ void insert_random_monsters(struct level *lev, int n, int et)
     while (entities < n && iter < n * 10) {
         x = rand() % lev->width;
         y = rand() % lev->height;
+        if (get_solid_or_occupied(lev, x, y))
+            continue;
         e = new_entity(x, y, et);
-        // this should be harmless...
-        e->target = get_player_data()->player;
-        if (et == ET_FIREFLY) {
-            e->light           = new_light_source(x, y, 3, CH_LIGHT);
-            e->light->strength = 5;
-        }
         add_entity(lev, e);
         entities++;
         iter++;
     }
 }
 
-void insert_random_stairs(level *lev)
+bool insert_random_stairs(level *lev)
 {
     int sux = -1;
     int suy = -1;
     int sdx = -1;
     int sdy = -1;
-    while (get_solid_or_occupied(lev, sux, suy)) {
-        sux = rand() % lev->width;
-        suy = rand() % lev->height;
+
+    bool solid[lev->width * lev->height];
+    for (int i = 0; i < lev->width * lev->height; i++) {
+        solid[i] = is_tile_solid(lev->tiles[i]);
     }
-    while (get_solid_or_occupied(lev, sdx, sdy)) {
-        sdx = rand() % lev->width;
-        sdy = rand() % lev->height;
+
+    int iter = 0;
+    while (iter < 500) {
+        while (get_solid_or_occupied(lev, sux, suy)) {
+            sux = rand() % lev->width;
+            suy = rand() % lev->height;
+        }
+        while (get_solid_or_occupied(lev, sdx, sdy)) {
+            sdx = rand() % lev->width;
+            sdy = rand() % lev->height;
+        }
+        // -1 if the two are not connected
+        if (compute_distance(lev->width, lev->height, solid, sux, suy, sdx,
+                             sdy) > 0)
+            break;
+
+        iter++;
     }
+    if (iter == 500)
+        return false;
 
     insert_stairs(lev, sux, suy, sdx, sdy);
     lev->spawn_x = sux;
     lev->spawn_y = suy;
+    return true;
 }
 
 void insert_stairs(level *lev, int sux, int suy, int sdx, int sdy)
@@ -123,6 +137,7 @@ void insert_stairs(level *lev, int sux, int suy, int sdx, int sdy)
     add_entity(lev, esd);
     lev->links[1] = esd;
 }
+
 // 1 = wall
 // 0 = floor
 bool *cellular_cave(int w, int h)
@@ -191,12 +206,13 @@ bool *cellular_cave(int w, int h)
     }
 
     free(tiles_iter);
+
     return tiles;
 }
 
-void draw_shrine(struct level *lev, int x, int y, int tile_floor, int tile_wall)
+void draw_shrine(struct level *lev, int x, int y, float light_r, int tile_floor,
+                 int tile_wall)
 {
-    printf("drawing a shrine...");
     for (int i = 0; i < 5; i++) {
         for (int j = 0; j < 5; j++) {
             if (i != 0 && i != 4 && j != 0 && j != 4)
@@ -206,16 +222,18 @@ void draw_shrine(struct level *lev, int x, int y, int tile_floor, int tile_wall)
         }
     }
     add_entity(lev, take_statue(x + 2, y + 2));
-    printf("i have taken and inserted a statue...\n");
-    add_light_source(lev, new_light_source(x + 2, y + 2, 5.5, CH_LIGHT));
+    if (light_r > 0)
+        add_light_source(lev,
+                         new_light_source(x + 2, y + 2, light_r, CH_LIGHT));
 }
 
 // tries to insert a 5x5 room
-bool insert_random_shrine(level *lev, int tile_floor, int tile_wall)
+bool insert_random_shrines(level *lev, int n, int tile_floor, int tile_wall)
 {
     int x, y;
     int iter = 0;
-    while (iter < lev->width * lev->height) {
+    int ns   = 0;
+    while (iter < lev->width * lev->height && ns < n) {
         int solid_borders = 0;
         x                 = RAND_RANGE(0, lev->width - 5);
         y                 = RAND_RANGE(0, lev->height - 5);
@@ -231,11 +249,14 @@ bool insert_random_shrine(level *lev, int tile_floor, int tile_wall)
         // i want the shrine to be partially inside a wall
         if (7 <= solid_borders && solid_borders <= 13) {
             // insert shrine
-            draw_shrine(lev, x, y, tile_floor, tile_wall);
-            return true;
+            draw_shrine(lev, x, y, 3.5, tile_floor, tile_wall);
+            ns++;
         }
         iter++;
     }
+
+    if (ns == n)
+        return true;
 
     return false;
 }

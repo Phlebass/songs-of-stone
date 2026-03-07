@@ -28,15 +28,16 @@ bool rect_collide_soft(rect r1, rect r2);
 bool rect_in_range(rect r, int w, int h);
 void draw_room(struct level *lev, rect r, int tile_floor, int tile_wall);
 
-void insert_random_stairs(struct level *lev);
+bool insert_random_stairs(struct level *lev);
 void insert_random_monsters(struct level *lev, int n, int et);
 void insert_stairs(struct level *lev, int sux, int suy, int sdx, int sdy);
 
 bool *cellular_cave(int w, int h);
 
-void draw_shrine(struct level *lev, int x, int y, int tile_floor,
+void draw_shrine(struct level *lev, int x, int y, float light_r, int tile_floor,
                  int tile_wall);
-bool insert_random_shrine(struct level *lev, int tile_floor, int tile_wall);
+bool insert_random_shrines(struct level *lev, int n, int tile_floor,
+                           int tile_wall);
 
 // remember to free the result!
 // sortof A+, withoud diagonals

@@ -80,7 +80,7 @@ bool confirm_notes(level *lev)
     // ACTUAL SONG LOGIC HERE
     switch (i) {
     case SONG_LIGHT:
-#define SONG_LIGHT_TURNS 50
+#define SONG_LIGHT_TURNS 100
         get_player_data()->magic_light = SONG_LIGHT_TURNS;
         p->light->radius               = SONG_LIGHT_TURNS / 5.0;
         p->light->strength             = (SONG_LIGHT_TURNS / 5.0) + 2;
