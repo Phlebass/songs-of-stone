@@ -52,7 +52,7 @@ entity *new_entity(int x, int y, entity_type_index type)
     e->y        = y;
     e->type     = type;
     e->en_behav = ent_types[type].default_behav;
-    e->tick     = 0;
+    e->tick     = rand() % 6;
 
     for (int i = 0; i < EFFECT_NUM; i++) {
         e->effects[i] = 0;
@@ -275,7 +275,7 @@ void hit_entity(entity *e, int hp, level *lev)
     }
     if (e->health <= 0) {
         if (e->type == ET_PLAYER) {
-            new_message("You died!!!");
+            // nothing, the main cicle will notice
         } else {
             new_message("Something died");
             remove_entity(lev, e);
@@ -312,7 +312,7 @@ void player_interact(entity *e, entity *p, level *lev)
             new_message("The crocodile is angry!");
         else if (e->en_behav == AFRAID)
             new_message("The crocodile seems scared... of you!?");
-        else if (e->en_behav == AFRAID)
+        else if (e->en_behav == WANDER)
             new_message("The crocodile seems oddly chill.");
         break;
     case ET_DEER:
@@ -331,7 +331,7 @@ void player_interact(entity *e, entity *p, level *lev)
         }
         break;
     case ET_STATUE:
-        new_message("The statue does not tilt");
+        new_message("You gaze at the statue. E(x)amine it for more details.");
         break;
     }
 }

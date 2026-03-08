@@ -6,8 +6,10 @@
 #include "options.h"
 #include "song.h"
 
-#define NUM_LEVELS 11
+#define NUM_LEVELS 13
 level *levels[NUM_LEVELS];
+
+void new_game();
 
 int main()
 {
@@ -18,12 +20,10 @@ int main()
     InitWindow(opt.width, opt.height, "Hello!");
     init_renderer();
     SetExitKey(KEY_NULL);
-    SetTargetFPS(60);
-
-    printf("Done with basic init!\n");
+    SetTargetFPS(30);
 
     // ENGINE STUFF
-    game_state gs     = GS_PLAY;
+    game_state gs     = GS_MENU;
     substate_look ssl = EXAMINE;
     // display scroll
     int offset_x = 0;
@@ -32,39 +32,29 @@ int main()
     int look_x = 0, look_y = 0;
     // log stuff
     char curr_log[LOG_MAX_CHARS] = {};
-    new_message("Hello and welcome!");
 
     // stuff for the input processing
 #define ACTION_DATA_SIZE 10
     int action_data[ACTION_DATA_SIZE];
 
     init_menus();
+    set_curr_menu(MENU_MAIN);
+
     Texture2D map_texture;
-    printf("Done with menus!\n");
 
-    // PLAYER
-    init_player_data();
-    init_songs();
+    // this is the end of the general/global init
+    printf("Done with init of general stuff!\n");
+
     // this is for convenient access
-    entity *player = get_player_data()->player;
-
-    // LEVELS: generation and linking
-    generate_statues();
-    build_dungeon(levels);
+    entity *player    = NULL;
+    bool player_acted = false;
+    int dpx, dpy;
 
     // current level
-    level *lev = levels[0];
+    level *lev = NULL;
 
-    add_player(lev, player);
-    player->x = lev->spawn_x;
-    player->y = lev->spawn_y;
-    update_player(lev);
-    bool player_acted = true;
+    entity *e;
 
-    int dpx, dpy;
-    entity *e = NULL;
-
-    printf("Hello %b?\n", WindowShouldClose());
     bool exit_window = false;
     while (!WindowShouldClose() && !exit_window) {
 
@@ -168,13 +158,27 @@ int main()
 
                 // ACTION IN MENU STATE
             case MENU_LEAVE:
+                if (get_curr_menu_index() == MENU_DEAD ||
+                    get_curr_menu_index() == MENU_MAIN)
+                    break;
                 gs = GS_PLAY;
                 break;
 
             case MENU_CHANGE:
-                if (get_curr_menu_index() == MENU_QUIT &&
-                    action_data[1] == 'y') {
+                if (get_curr_menu_index() == MENU_MAIN &&
+                    action_data[1] == 'n') {
+                    new_game();
+                    player       = get_player_data()->player;
+                    lev          = levels[0];
+                    player_acted = true;
+                    gs           = GS_PLAY;
+                } else if (get_curr_menu_index() == MENU_MAIN &&
+                           action_data[1] == 'q') {
                     exit_window = true;
+                } else if (get_curr_menu_index() == MENU_QUIT &&
+                           action_data[1] == 'y') {
+                    set_curr_menu(MENU_MAIN);
+                    break;
                 } else if (get_curr_menu_index() == MENU_QUIT &&
                            action_data[1] == 'n') {
                     set_curr_menu(MENU_PAUSE);
@@ -188,6 +192,11 @@ int main()
                     UnloadTexture(map_texture);
                     map_texture = LoadTextureFromImage(img);
                     UnloadImage(img);
+                } else if (get_curr_menu_index() == MENU_DEAD &&
+                           action_data[1] == 'q') {
+                    printf("Quitting after death!\n");
+                    set_curr_menu(MENU_MAIN);
+                    break;
                 }
                 switch_curr_menu_link((char)action_data[1]);
                 break;
@@ -212,33 +221,51 @@ int main()
             }
         }
 
-        if (player_acted) {
-            update_level(lev);
-            decrement_show_log_counter();
+        // this is skipped if the player does not exist: at the very beginning
+        if (player) {
+
+            if (player_acted) {
+                update_level(lev);
+                decrement_show_log_counter();
+            }
+
+            if (player->health <= 0 && get_player_data()->died == false) {
+                get_player_data()->died = true;
+                gs                      = GS_MENU;
+                set_curr_menu(MENU_DEAD);
+            } else if (get_player_data()->win) {
+                get_player_data()->win = false;
+                gs                     = GS_MENU;
+                set_curr_menu(MENU_WIN);
+            }
+
+            offset_x = opt.width / 2 - player->x * opt.grid_width;
+            offset_y = opt.height / 2 - player->y * opt.grid_height;
+            if (opt.width / 2 > player->x * opt.grid_width)
+                offset_x = 0;
+            else if (lev->width * opt.grid_width < opt.width)
+                offset_x = 0;
+            else if (opt.width / 2 > (lev->width - player->x) * opt.grid_width)
+                offset_x = opt.width - lev->width * opt.grid_width;
+            if (opt.height / 2 > player->y * opt.grid_height)
+                offset_y = 0;
+            else if (lev->height * opt.grid_height < opt.height)
+                offset_y = 0;
+            else if (opt.height / 2 >
+                     (lev->height - player->y) * opt.grid_height)
+                offset_y = opt.height - lev->height * opt.grid_height;
         }
 
         //
         // DRAW
         //
-        offset_x = opt.width / 2 - player->x * opt.grid_width;
-        offset_y = opt.height / 2 - player->y * opt.grid_height;
-        if (opt.width / 2 > player->x * opt.grid_width)
-            offset_x = 0;
-        else if (lev->width * opt.grid_width < opt.width)
-            offset_x = 0;
-        else if (opt.width / 2 > (lev->width - player->x) * opt.grid_width)
-            offset_x = opt.width - lev->width * opt.grid_width;
-        if (opt.height / 2 > player->y * opt.grid_height)
-            offset_y = 0;
-        else if (lev->height * opt.grid_height < opt.height)
-            offset_y = 0;
-        else if (opt.height / 2 > (lev->height - player->y) * opt.grid_height)
-            offset_y = opt.height - lev->height * opt.grid_height;
-
         BeginDrawing();
         ClearBackground(BLACK);
 
-        draw_level(lev, offset_x, offset_y);
+        if (gs == GS_MENU && get_curr_menu_index() == MENU_MAIN)
+            DrawRectangle(0, 0, opt.width, opt.height, PL_DEF_BG);
+        else
+            draw_level(lev, offset_x, offset_y);
 
         if (get_show_log_counter() >= 4) {
             get_last_message(curr_log);
@@ -311,4 +338,30 @@ int main()
     printf("Goodbye!\n");
 
     return 0;
+}
+
+void new_game()
+{
+    // PLAYER
+    init_player_data();
+    entity *player = get_player_data()->player;
+    init_songs();
+
+    // LEVELS: generation and linking
+    for (int i = 0; i < NUM_LEVELS; i++) {
+        if (levels[i] != NULL)
+            free(levels[i]);
+    }
+    generate_statues();
+    build_dungeon(levels, NUM_LEVELS);
+
+    add_player(levels[0], player);
+    player->x = levels[0]->spawn_x;
+    player->y = levels[0]->spawn_y;
+    update_player(levels[0]);
+
+    reset_logger();
+    new_message("Hello and welcome!");
+
+    printf("Done with game data generation!\n");
 }

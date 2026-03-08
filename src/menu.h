@@ -9,7 +9,7 @@
 #define MENU_MAX_TEXT_LEN 500
 #define MENU_MAX_LINKS 10
 
-#define MENU_NUMBER 8
+#define MENU_NUMBER 11
 typedef enum menu_index {
     MENU_PAUSE = 0,
     MENU_HELP  = 1,
@@ -19,6 +19,9 @@ typedef enum menu_index {
     MENU_QUIT  = 5,
     MENU_SONG  = 6,
     MENU_MAP   = 7,
+    MENU_WIN   = 8,
+    MENU_DEAD  = 9,
+    MENU_MAIN  = 10,
 } menu_index;
 
 typedef struct menu menu;

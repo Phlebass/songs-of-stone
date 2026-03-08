@@ -8,7 +8,7 @@
 #define FONT_PATH_R "res/fonts/SourceCodePro-Medium.ttf"
 #define FONT_PATH_B "res/fonts/SourceCodePro-Bold.ttf"
 
-#define BG_MENU_COLOR (Color){0, 0, 0, 220}
+#define BG_MENU_COLOR (Color){10, 11, 18, 200}
 
 Texture letters_spsh;
 Font font_regular;
@@ -71,7 +71,9 @@ void draw_char(unsigned char c, float x, float y, Color cback, Color cmain,
 void draw_text(float x, float y, const char *txt, Color c)
 {
     // we are assuming the font to be monospace!
-    int len        = strlen(txt);
+    int len = strlen(txt);
+    if (len == 0)
+        return;
     GlyphInfo info = GetGlyphInfo(font_regular, 'M');
     float gw       = info.advanceX ? info.advanceX : info.image.width;
 
@@ -101,10 +103,10 @@ void draw_tile_description(int t)
 {
     tile tt = get_tile_type(t);
     draw_char(tt.letter, MENU_DEF_X, MENU_DEF_Y, tt.color_bg, tt.color_main, 1);
-    DrawTextEx(font_regular, tt.description,
-               (Vector2){MENU_DEF_X + opt_rend.grid_width * 2, MENU_DEF_Y},
-               DEF_FONT_SIZE, 0, WHITE);
+    draw_text(MENU_DEF_X + opt_rend.grid_width * 2, MENU_DEF_Y, tt.description,
+              WHITE);
 }
+
 void draw_entity_description(entity e)
 {
     entity_type et = get_en_type(e);
@@ -125,9 +127,7 @@ void draw_entity_description(entity e)
     snprintf(string, DESCRIPTION_MAX_LEN - 1, "%s%s%s",
              get_en_type(e).description, status, more);
 
-    DrawTextEx(font_regular, string,
-               (Vector2){MENU_DEF_X + opt_rend.grid_width * 2, MENU_DEF_Y},
-               DEF_FONT_SIZE, 0, WHITE);
+    draw_text(MENU_DEF_X + opt_rend.grid_width * 2, MENU_DEF_Y, string, WHITE);
 }
 
 void draw_unknown_description()

@@ -2,12 +2,14 @@
 #define LOGGER_H
 
 #define LOG_MAX_MESSAGES 10
-#define LOG_MAX_CHARS 60
+#define LOG_MAX_CHARS 70
 
 struct log_handler {
     int latest;
     char messages[LOG_MAX_MESSAGES][LOG_MAX_CHARS];
 };
+
+void reset_logger();
 
 // there is one global logger
 void new_message(const char *mes);

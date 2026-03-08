@@ -6,6 +6,7 @@
 #include "level.h"
 #include "tile.h"
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 bool rect_collide(rect r1, rect r2)
@@ -89,7 +90,7 @@ void insert_random_monsters(struct level *lev, int n, int et)
     }
 }
 
-bool insert_random_stairs(level *lev)
+bool insert_random_stairs(level *lev, int min_dist)
 {
     int sux = -1;
     int suy = -1;
@@ -113,7 +114,7 @@ bool insert_random_stairs(level *lev)
         }
         // -1 if the two are not connected
         if (compute_distance(lev->width, lev->height, solid, sux, suy, sdx,
-                             sdy) > 0)
+                             sdy) > min_dist)
             break;
 
         iter++;
@@ -129,13 +130,17 @@ bool insert_random_stairs(level *lev)
 
 void insert_stairs(level *lev, int sux, int suy, int sdx, int sdy)
 {
-    entity *esu = new_entity(sux, suy, ET_STAIRS_UP);
-    add_entity(lev, esu);
-    lev->links[0] = esu;
+    if (sux >= 0 && suy >= 0) {
+        entity *esu = new_entity(sux, suy, ET_STAIRS_UP);
+        add_entity(lev, esu);
+        lev->links[0] = esu;
+    }
 
-    entity *esd = new_entity(sdx, sdy, ET_STAIRS_DOWN);
-    add_entity(lev, esd);
-    lev->links[1] = esd;
+    if (sdx >= 0 && sdy >= 0) {
+        entity *esd = new_entity(sdx, sdy, ET_STAIRS_DOWN);
+        add_entity(lev, esd);
+        lev->links[1] = esd;
+    }
 }
 
 // 1 = wall
@@ -225,6 +230,22 @@ void draw_shrine(struct level *lev, int x, int y, float light_r, int tile_floor,
     if (light_r > 0)
         add_light_source(lev,
                          new_light_source(x + 2, y + 2, light_r, CH_LIGHT));
+}
+
+void draw_fancy_shrine(struct level *lev, int x, int y, int statue)
+{
+    // 7x7, wall corners, a statue in the middle
+    char *sr = "1100011100000100000000000000000000010000011100011";
+    for (int i = 0; i < 7; i++) {
+        for (int j = 0; j < 7; j++) {
+            if (sr[i + j * 7] == '1')
+                set_tile(lev, x + i, y + j, TILE_MARBLE_WALL);
+            else
+                set_tile(lev, x + i, y + j, TILE_MARBLE_FLOOR);
+        }
+    }
+    add_entity(lev, get_fancy_statue(x + 3, y + 3, statue));
+    add_light_source(lev, new_light_source(x + 3, y + 3, 10.5, CH_LIGHT));
 }
 
 // tries to insert a 5x5 room
@@ -365,4 +386,165 @@ float compute_distance(int w, int h, bool *solid, int source_x, int source_y,
     }
 
     return -1;
+}
+
+// works only in the rect inside tiles
+bool generate_maze_dicotomic(bool *tiles, int mapw, int room_min_size, rect r)
+{
+    // return if further splitting is impossible:
+    if (r.w < room_min_size * 2 + 1 && r.h < room_min_size * 2 + 1)
+        return true;
+
+    int s, d;
+
+    // an acceptable split leaves rooms of side min_room_side
+    // int border_split = room_min_size;
+    // but a good split should be in the "central third" of the room
+    int border_split_w = MAX(room_min_size, r.w / 3);
+    int border_split_h = MAX(room_min_size, r.h / 3);
+
+    // vertical split
+    if (r.w > r.h) {
+        s = RAND_RANGE(border_split_w, r.w - 1 - border_split_w);
+        if (generate_maze_dicotomic(tiles, mapw, room_min_size,
+                                    (rect){r.x, r.y, s, r.h}) &&
+            generate_maze_dicotomic(
+                tiles, mapw, room_min_size,
+                (rect){r.x + s + 1, r.y, r.w - s - 1, r.h})) {
+            // add the split wall
+            for (int y = 0; y < r.h; y++) {
+                tiles[r.x + s + (r.y + y) * mapw] = 1;
+            }
+            int iter = 0;
+            // find a place to connect the two "rooms"
+            while (iter < r.h * 10) {
+                d = RAND_RANGE(0, r.h - 1);
+                if (tiles[(r.x + s - 1) + (r.y + d) * mapw] == 0 &&
+                    tiles[(r.x + s + 1) + (r.y + d) * mapw] == 0) {
+                    // we found a connection: we are done!
+                    tiles[(r.x + s) + (r.y + d) * mapw] = 0;
+                    return true;
+                } else {
+                    iter++;
+                }
+            }
+        } else {
+            return false;
+        }
+    } else {
+        // H SPLIT: copypasted
+        s = RAND_RANGE(border_split_h, r.h - 1 - border_split_h);
+        if (generate_maze_dicotomic(tiles, mapw, room_min_size,
+                                    (rect){r.x, r.y, r.w, s}) &&
+            generate_maze_dicotomic(
+                tiles, mapw, room_min_size,
+                (rect){r.x, r.y + s + 1, r.w, r.h - s - 1})) {
+            // add the split wall
+            for (int x = 0; x < r.w; x++) {
+                tiles[r.x + x + (r.y + s) * mapw] = 1;
+            }
+            int iter = 0;
+            // find a place to connect the two "rooms"
+            while (iter < r.w * 10) {
+                d = RAND_RANGE(0, r.w - 1);
+                if (tiles[(r.x + d) + (r.y + s - 1) * mapw] == 0 &&
+                    tiles[(r.x + d) + (r.y + s + 1) * mapw] == 0) {
+                    // we found a connection: we are done!
+                    tiles[(r.x + d) + (r.y + s) * mapw] = 0;
+                    return true;
+                } else {
+                    iter++;
+                }
+            }
+        } else {
+            return false;
+        }
+    }
+
+    return false;
+}
+
+void connect_distant(level *lev, int max_connections, int min_dist,
+                     int tile_floor)
+{
+
+    int iter1;
+    int w = lev->width;
+    int h = lev->height;
+
+    // find places where a short corridor connects distant rooms
+    bool tiles[w * h];
+    for (int i = 0; i < w * h; i++) {
+        tiles[i] = is_tile_solid(lev->tiles[i]);
+    }
+    int num_connections = 0;
+    iter1               = 0;
+    int x, y;
+    while (num_connections < max_connections && iter1 < max_connections * 50) {
+        x = RAND_RANGE(2, w - 3);
+        y = RAND_RANGE(2, h - 3);
+        if (get_solid(lev, x, y)) {
+            // horizontal path?
+            if (!get_solid(lev, x - 2, y) && !get_solid(lev, x + 2, y) &&
+                compute_distance(w, h, tiles, x - 2, y, x + 2, y) > min_dist) {
+                for (int xx = -1; xx <= 1; xx++) {
+                    set_tile(lev, x + xx, y, tile_floor);
+                    tiles[x + xx + y * w] = 0;
+                }
+                num_connections++;
+            }
+            // vertical path?
+            if (!get_solid(lev, x, y - 2) && !get_solid(lev, x, y + 2) &&
+                compute_distance(w, h, tiles, x, y - 2, x, y + 2) > min_dist) {
+                for (int yy = -1; yy <= 1; yy++) {
+                    set_tile(lev, x, y + yy, tile_floor);
+                    tiles[x + (y + yy) * w] = 0;
+                }
+                num_connections++;
+            }
+        }
+        iter1++;
+    }
+
+    printf("Managed to draw %d/%d connections\n", num_connections,
+           max_connections);
+}
+
+void insert_random_lights(struct level *lev, int max_lights, int min_r,
+                          int max_r)
+{
+    light_source *ls;
+    int iter = 0;
+    int num  = 0;
+    int x, y;
+    while (iter < max_lights * 5 && num < max_lights) {
+        x  = rand() % lev->width;
+        y  = rand() % lev->height;
+        ls = new_light_source(x, y, RAND_RANGE(min_r, max_r) + 0.5, CH_LIGHT);
+        add_light_source(lev, ls);
+        iter++;
+    }
+}
+
+void insert_random_grates(level *lev, int max_grates)
+{
+    int n_grates = 0;
+    int iter1    = 0;
+    int x, y;
+    int w = lev->width;
+    int h = lev->height;
+    while (n_grates < max_grates && iter1 < max_grates * 10) {
+        x = rand() % w;
+        y = rand() % h;
+        if ((get_solid(lev, x, y) && get_solid(lev, x, y - 1) &&
+             get_solid(lev, x, y + 1) && !get_solid(lev, x - 1, y) &&
+             !get_solid(lev, x + 1, y)) ||
+            (get_solid(lev, x, y) && get_solid(lev, x - 1, y) &&
+             get_solid(lev, x + 1, y) && !get_solid(lev, x, y - 1) &&
+             !get_solid(lev, x, y + 1))) {
+            set_tile(lev, x, y, TILE_GRATE);
+            n_grates++;
+        }
+        iter1++;
+    }
 }

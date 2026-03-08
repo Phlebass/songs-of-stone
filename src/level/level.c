@@ -6,6 +6,7 @@
 #include "../utils.h"
 #include "tile.h"
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 bool option_memory = true;
@@ -401,6 +402,7 @@ void add_light(level *lev, int x, int y, float l, light_channel ch)
 
 void free_level(level *lev)
 {
+    printf("level destruction...\n");
     free(lev->tiles);
 
     // Light: one grid for every channel
@@ -426,7 +428,8 @@ void free_level(level *lev)
             free_entity(iter->arg);
         iter = iter->next;
     }
-    destroy_list(lev->light_sources);
+    destroy_list(lev->entities);
 
     free(lev);
+    printf("    completed!\n");
 }

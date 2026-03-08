@@ -22,7 +22,7 @@ tile tile_types[17] = {
     {true,  true,  0xCE, "Grate",        PL_DEF_BG,      PL_GRAY_DARK },
     {true,  true,  0xF0, "Window",       PL_DEF_BG,      PL_GRAY_LIGHT},
     {false, true,  '-',  "Marble Floor", PL_DEF_BG,      PL_GRAY_LIGHT},
-    {true,  false, '=',  "Marble Wall",  PL_GRAY_LIGHT,  PL_DEF_BG    },
+    {true,  false, '=',  "Marble Wall",  PL_GRAY_WHITE,  PL_DEF_BG    },
 
     // 15-19
     {true,  true,  ',',  "Chasm",        BLACK,          PL_GRAY_DARK },

@@ -15,6 +15,16 @@ void init_menus()
 {
     struct key_options key_opt = get_key_options();
 
+    init_menu(&menus[MENU_MAIN], MENU_DEF_X, MENU_DEF_Y,
+              "S O N G S  of  S T O N E\n\n"
+              "The monkey kingdom is in peril! many plagues are ravaging\n"
+              "the land, and the only way to save the kingdom is for the\n"
+              "high priests to chant an ancient powerful song, that\n"
+              "is (probably) written down somewhere in the ruins of\n"
+              "this ancient temple. Go and fetch it!\n\n"
+              "n - new game\n"
+              "q - quit\n");
+
     init_menu(&menus[MENU_PAUSE], MENU_DEF_X, MENU_DEF_Y,
               "Game paused\n"
               "h - help\n"
@@ -27,25 +37,42 @@ void init_menus()
              "Move around with the VI keys or arrow keys\n"
              " %c - wait\n"
              " %c - examine\n"
+             " %c - open map\n"
              "%c%c - go up/down\n"
              " %c - jump (if you can)\n"
              " %c - dismount\n"
-             " %c - cast a spell",
-             key_opt.wait, key_opt.look, key_opt.up, key_opt.down, key_opt.jump,
-             key_opt.unride, key_opt.cast);
+             " %c - sing\n\n"
+             "If you want to change these keys, edit the OPTIONS file",
+             key_opt.wait, key_opt.look, key_opt.map, key_opt.up, key_opt.down,
+             key_opt.jump, key_opt.unride, key_opt.cast);
     init_menu(&menus[MENU_HELP], MENU_DEF_X, MENU_DEF_Y, help_text);
 
     init_menu(&menus[MENU_LOG], MENU_DEF_X, MENU_DEF_Y, "");
     init_menu(&menus[MENU_QUIT], MENU_DEF_X, MENU_DEF_Y,
-              "Are you shure you want to quit?\n(y)es (n)o");
+              "Are you shure you want to quit?\n"
+              "Progress will not be saved\n(y)es (n)o");
 
     init_menu(&menus[MENU_SONG], MENU_DEF_X, MENU_DEF_Y, "");
     init_menu(&menus[MENU_MAP], MENU_DEF_X, MENU_DEF_Y, "");
+
+    init_menu(&menus[MENU_WIN], MENU_DEF_X, MENU_DEF_Y,
+              "As you sing this song, you feel a great power, the same\n"
+              "great power used in the past in times of great need.\n"
+              "When you'll bring this song back to the kingdom and all\n"
+              "will sing together the plagues will cease!\n\n"
+              "C O N G R A T S !\n"
+              "You have won!\n"
+              "(you can still stick around if you want)");
+
+    init_menu(&menus[MENU_DEAD], MENU_DEF_X, MENU_DEF_Y,
+              "Y O U   D I E D !\n"
+              "Press (q) to quit");
 
     link_menu(MENU_PAUSE, 'h', MENU_HELP);
     link_menu(MENU_PAUSE, 'p', MENU_LOG);
     link_menu(MENU_PAUSE, 'm', MENU_MAP);
     link_menu(MENU_PAUSE, 'q', MENU_QUIT);
+    link_menu(MENU_QUIT, 'y', MENU_MAIN);
 }
 
 menu *new_menu(float x, float y, const char *txt)

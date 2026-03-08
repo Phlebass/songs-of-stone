@@ -7,11 +7,11 @@ struct level;
 
 #define SONG_LEN 6
 #define MAX_NOTE 'G'
-#define SONG_NUM 6
 #define SONG_DESC_LEN 20
 #define KNOWN_SONGS_STR_LEN (SONG_NUM * (SONG_LEN + 3 + SONG_DESC_LEN))
 #define SONG_INFO_LEN (KNOWN_SONGS_STR_LEN + (SONG_LEN * SONG_NUM) + 50)
 
+#define SONG_NUM 7
 typedef enum song_index {
     SONG_NONE     = 0,
     SONG_LIGHT    = 1,
@@ -19,6 +19,7 @@ typedef enum song_index {
     SONG_FEAR     = 3,
     SONG_MAP      = 4,
     SONG_LEVITATE = 5,
+    SONG_WIN      = 6,
 } song_index;
 
 void init_songs();

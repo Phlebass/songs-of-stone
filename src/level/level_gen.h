@@ -16,4 +16,9 @@ struct level *generate_cave_pond(int w, int h, int depth, int tile_wall,
 
 struct level *generate_rooms(int w, int h, int depth, int tile_floor,
                              int tile_wall);
+
+struct level *generate_maze_level(int w, int h);
+
+struct level *generate_mazy_rooms(int w, int h, int depth, int tile_floor,
+                                  int tile_wall);
 #endif

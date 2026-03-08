@@ -13,6 +13,8 @@ struct player_data {
     // flags
     bool is_riding;
     int magic_light;
+    bool win;
+    bool died;
 };
 
 void init_player_data();

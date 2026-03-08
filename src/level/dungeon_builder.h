@@ -4,6 +4,6 @@
 struct level;
 
 // Builds the levels, links them together, etc
-void build_dungeon(struct level **levels);
+void build_dungeon(struct level **levels, int);
 
 #endif

@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#define SHRINES_PER_LEVEL 1
+
 struct level *generate_from_image(const char *path)
 {
     Image img = LoadImage(path);
@@ -28,10 +30,12 @@ struct level *generate_from_image(const char *path)
                 lev->tiles[i + j * img.width] = TILE_DIRT;
             } else if (ColorIsEqual(c, PL_BLUE_LIGHT)) {
                 lev->tiles[i + j * img.width] = TILE_WATER;
+            } else if (ColorIsEqual(c, PL_BLUE_DARK)) {
+                lev->tiles[i + j * img.width] = TILE_WATER_DEEP;
             } else if (ColorIsEqual(c, PL_GRAY_LIGHT)) {
                 lev->tiles[i + j * img.width] = TILE_FLOOR;
             } else if (ColorIsEqual(c, PL_GRAY_MED)) {
-                lev->tiles[i + j * img.width] = TILE_WALL_STONE;
+                lev->tiles[i + j * img.width] = TILE_WALL_ROCK;
             } else if (ColorIsEqual(c, PL_CYAN_DARK)) {
                 lev->tiles[i + j * img.width] = TILE_TREE;
             } else {
@@ -41,9 +45,6 @@ struct level *generate_from_image(const char *path)
     }
 
     UnloadImage(img);
-
-    insert_stairs(lev, 32, 7, 48, 45);
-    add_entity(lev, take_statue(51, 30));
 
     return lev;
 }
@@ -63,11 +64,11 @@ struct level *generate_forest(int w, int h, int depth, int tile_floor,
 
     for (int i = 0; i < w * h; i++) {
         int r = rand() % 100;
-        if (tiles[i] && r < 20) {
+        if (tiles[i] && r < 40) {
             lev->tiles[i] = tile_tree;
-        } else if (tiles[i] && r < 40) {
+        } else if (tiles[i]) {
             lev->tiles[i] = TILE_GRASS_HIGH;
-        } else if (!tiles[i] && r < 5) {
+        } else if (!tiles[i] && r < 1) {
             lev->tiles[i] = TILE_GRASS_HIGH;
         }
     }
@@ -100,7 +101,7 @@ level *generate_village(int width, int height, int depth, int tile_wall,
 
 #define MAXW 10
 #define MAXH 10
-    int n_rooms      = (width * height) / ((MAXW + 3) * (MAXH + 3));
+    int n_rooms      = (width * height) / ((MAXW * 2) * (MAXH * 2));
     int curr_n_rooms = 0;
     int i            = 0;
     // data of the new room to add
@@ -110,24 +111,21 @@ level *generate_village(int width, int height, int depth, int tile_wall,
 
     rect rooms[n_rooms];
 
-    // insert a big shrine
-    nrx      = RAND_RANGE(10, width - 20);
-    nry      = RAND_RANGE(10, height - 20);
-    nrw      = 7;
-    nrh      = 7;
-    rooms[0] = (rect){nrx, nry, nrw, nrh};
-    curr_n_rooms++;
-    char *sr = "1100011100000100000000000000000000010000011100011";
-    for (int i = 0; i < 7; i++) {
-        for (int j = 0; j < 7; j++) {
-            if (sr[i + j * 7] == '1')
-                set_tile(lev, nrx + i, nry + j, TILE_MARBLE_WALL);
-            else
-                set_tile(lev, nrx + i, nry + j, TILE_MARBLE_FLOOR);
-        }
+    // insert 3 shrines
+    while (curr_n_rooms < 3 && i < 20) {
+        nrx                 = RAND_RANGE(10, width - 20);
+        nry                 = RAND_RANGE(10, height - 20);
+        nrw                 = 5;
+        nrh                 = 5;
+        rooms[curr_n_rooms] = (rect){nrx, nry, nrw, nrh};
+        curr_n_rooms++;
+        draw_shrine(lev, nrx, nry, RAND_RANGE(3, 5), TILE_MARBLE_FLOOR,
+                    TILE_MARBLE_WALL);
+        set_tile(lev, nrx, nry, TILE_MARBLE_WALL);
+        set_tile(lev, nrx, nry + nrh - 1, TILE_MARBLE_WALL);
+        set_tile(lev, nrx + nrw - 1, nry + nrh - 1, TILE_MARBLE_WALL);
+        set_tile(lev, nrx + nrw - 1, nry, TILE_MARBLE_WALL);
     }
-    add_entity(lev, take_statue(nrx + 3, nry + 3));
-    add_light_source(lev, new_light_source(nrx + 3, nry + 3, 10.5, CH_LIGHT));
 
     while (curr_n_rooms < n_rooms && i < n_rooms * 50) {
         nrx = RAND_RANGE(1, width - 5);
@@ -197,12 +195,13 @@ level *generate_village(int width, int height, int depth, int tile_wall,
     }
 
     // stairs
+    // the first 3 rooms are shrines
     int su, sd;
     while (1) {
-        su = rand() % n_rooms;
+        su = RAND_RANGE(3, n_rooms - 1);
         sd = su;
         while (sd == su) {
-            sd = rand() % n_rooms;
+            sd = RAND_RANGE(3, n_rooms - 1);
         }
         int sux = rooms[su].x + rooms[su].w / 2;
         int suy = rooms[su].y + rooms[su].h / 2;
@@ -242,7 +241,7 @@ level *generate_caves(int w, int h, int depth, int tile_wall, int tile_floor)
             else
                 lev->tiles[i] = tile_wall;
         }
-        if (insert_random_stairs(lev)) {
+        if (insert_random_stairs(lev, (w + h) / 4)) {
             free(tiles);
             break;
         }
@@ -253,27 +252,23 @@ level *generate_caves(int w, int h, int depth, int tile_wall, int tile_floor)
     }
 
     // shrines
-    insert_random_shrines(lev, 2, TILE_MARBLE_FLOOR, TILE_MARBLE_WALL);
+    insert_random_shrines(lev, SHRINES_PER_LEVEL, TILE_MARBLE_FLOOR,
+                          TILE_MARBLE_WALL);
 
     // light
     int n_lights;
     if (depth == 1) {
         set_base_light(lev, 1);
-        n_lights = w * h / 50;
+        n_lights = w * h / 100;
     } else if (depth == 2) {
         set_base_light(lev, 1);
-        n_lights = w * h / 100;
+        n_lights = w * h / 200;
     } else {
         set_base_light(lev, 0);
-        n_lights = w * h / 200;
+        n_lights = w * h / 400;
     }
 
-    for (int i = 0; i < n_lights; i++) {
-        light_source *ls =
-            new_light_source(rand() % w, rand() % h, rand() % 5 + 4, CH_LIGHT);
-        add_light_source(lev, ls);
-    }
-
+    insert_random_lights(lev, n_lights, 2, 6);
     insert_random_monsters(lev, w * h / 200, ET_BAT);
 
     printf("    done with caves!\n");
@@ -379,9 +374,10 @@ struct level *generate_cave_pond(int w, int h, int depth, int tile_wall,
     free(tiles);
     free(tiles_iter);
 
-    insert_random_shrines(lev, 2, TILE_MARBLE_FLOOR, TILE_MARBLE_WALL);
+    insert_random_shrines(lev, SHRINES_PER_LEVEL, TILE_MARBLE_FLOOR,
+                          TILE_MARBLE_WALL);
 
-    if (!insert_random_stairs(lev)) {
+    if (!insert_random_stairs(lev, (w + h) / 4)) {
         // if this fails, probably the caves are not big enough
         printf("    generation failed! let's try again.\n");
         free_level(lev);
@@ -423,15 +419,7 @@ struct level *generate_cave_pond(int w, int h, int depth, int tile_wall,
         iter++;
     }
 
-    light_source *ls;
-    iter = 0;
-    while (iter < n_lights) {
-        x  = rand() % w;
-        y  = rand() % h;
-        ls = new_light_source(x, y, rand() % 10 + 2, CH_LIGHT);
-        add_light_source(lev, ls);
-        iter++;
-    }
+    insert_random_lights(lev, n_lights, 3, 10);
 
     printf("    done with ponds!\n");
     return lev;
@@ -454,7 +442,7 @@ struct level *generate_rooms(int w, int h, int depth, int tile_floor,
 
     // later this wil indicate the room type
     bool shrine;
-    bool is_room_srine[max_rooms];
+    bool is_room_shrine[max_rooms];
     int n_shrines = 0;
 
     int nrw, nrh, dx, dy;
@@ -470,11 +458,12 @@ struct level *generate_rooms(int w, int h, int depth, int tile_floor,
         .h = nrh,
     };
     // not a real door
-    doors[0] = rooms[0].x + 1;
-    doors[1] = rooms[0].y + 1;
+    doors[0]          = rooms[0].x + 1;
+    doors[1]          = rooms[0].y + 1;
+    is_room_shrine[0] = false;
 
     while (iter1 < max_rooms * 10 && n_rooms < max_rooms) {
-        if (n_shrines < n_rooms / 10) {
+        if (n_shrines < n_rooms / 10 && n_shrines < SHRINES_PER_LEVEL) {
             nrw    = 5;
             nrh    = 5;
             shrine = true;
@@ -501,10 +490,10 @@ struct level *generate_rooms(int w, int h, int depth, int tile_floor,
             }
             if (!collision) {
                 // new room!
-                rooms[n_rooms]         = new_room;
-                doors[2 * n_rooms]     = dx;
-                doors[2 * n_rooms + 1] = dy;
-                is_room_srine[n_rooms] = shrine;
+                rooms[n_rooms]          = new_room;
+                doors[2 * n_rooms]      = dx;
+                doors[2 * n_rooms + 1]  = dy;
+                is_room_shrine[n_rooms] = shrine;
                 if (shrine)
                     n_shrines++;
                 n_rooms++;
@@ -521,21 +510,19 @@ struct level *generate_rooms(int w, int h, int depth, int tile_floor,
 
     int light_chance;
     if (depth == 1) {
-        set_base_light(lev, 4);
-        light_chance = 9;
-    } else if (depth == 2) {
         set_base_light(lev, 2);
-        light_chance = 8;
+        light_chance = 9;
     } else {
         set_base_light(lev, 0);
-        light_chance = 7;
+        light_chance = 8;
     }
 
     for (int i = 0; i < n_rooms; i++) {
         draw_room(lev, rooms[i], tile_floor, tile_wall);
         set_tile(lev, doors[2 * i], doors[2 * i + 1], tile_floor);
 
-        if (is_room_srine[i]) {
+        if (is_room_shrine[i]) {
+            printf("Shrine! %d - ", i);
             draw_shrine(lev, rooms[i].x, rooms[i].y, 4.5, TILE_MARBLE_FLOOR,
                         TILE_MARBLE_WALL);
             continue;
@@ -551,65 +538,125 @@ struct level *generate_rooms(int w, int h, int depth, int tile_floor,
     }
 
     // find places where a short corridor connects distant rooms
+    connect_distant(lev, n_rooms / 5, 30, tile_floor);
+    insert_random_grates(lev, n_rooms * 2);
+
+    if (!insert_random_stairs(lev, 50)) {
+        printf("    Couldn't find far enough stairs! We need to try again\n");
+        free_level(lev);
+        return generate_rooms(w, h, depth, tile_floor, tile_wall);
+    }
+
+    printf("    done! %d rooms.\n", n_rooms);
+    return lev;
+}
+
+level *generate_mazy_rooms(int w, int h, int depth, int tile_floor,
+                           int tile_wall)
+{
+    printf("generating mazy rooms level...\n");
+
+    level *lev = new_level(w, h);
+
     bool tiles[w * h];
-    for (int i = 0; i < w * h; i++) {
-        tiles[i] = is_tile_solid(lev->tiles[i]);
-    }
-#define CONNECT_DIST 30
-    int max_connections = n_rooms / 5;
-    int num_connections = 0;
-    iter1               = 0;
-    int x, y;
-    while (num_connections < max_connections && iter1 < max_connections * 50) {
-        x = RAND_RANGE(2, w - 3);
-        y = RAND_RANGE(2, h - 3);
-        if (get_solid(lev, x, y)) {
-            // horizontal path?
-            if (!get_solid(lev, x - 2, y) && !get_solid(lev, x + 2, y) &&
-                compute_distance(w, h, tiles, x - 2, y, x + 2, y) >
-                    CONNECT_DIST) {
-                for (int xx = -1; xx <= 1; xx++) {
-                    set_tile(lev, x + xx, y, tile_floor);
-                    tiles[x + xx + y * w] = 0;
-                }
-                num_connections++;
-            }
-            // vertical path?
-            if (!get_solid(lev, x, y - 2) && !get_solid(lev, x, y + 2) &&
-                compute_distance(w, h, tiles, x, y - 2, x, y + 2) >
-                    CONNECT_DIST) {
-                for (int yy = -1; yy <= 1; yy++) {
-                    set_tile(lev, x, y + yy, tile_floor);
-                    tiles[x + (y + yy) * w] = 0;
-                }
-                num_connections++;
-            }
+    for (int i = 0; i < w * h; i++)
+        tiles[i] = 0;
+    generate_maze_dicotomic(tiles, w, 2, (rect){1, 1, w - 2, h - 2});
+
+    for (int i = 0; i < w; i++) {
+        for (int j = 0; j < h; j++) {
+            if (i == 0 || j == 0 || i == w - 1 || j == h - 1)
+                lev->tiles[i + j * w] = tile_wall;
+            else if (tiles[i + j * w] == 0)
+                lev->tiles[i + j * w] = tile_floor;
+            else if (tiles[i + j * w] == 1)
+                lev->tiles[i + j * w] = tile_wall;
         }
-        iter1++;
     }
 
-    // find places where grates can be added
-    int max_grates = n_rooms * 2;
-    int n_grates   = 0;
-    iter1          = 0;
-    while (n_grates < max_grates && iter1 < max_grates * 10) {
-        x = rand() % w;
-        y = rand() % h;
-        if ((get_solid(lev, x, y) && get_solid(lev, x, y - 1) &&
-             get_solid(lev, x, y + 1) && !get_solid(lev, x - 1, y) &&
-             !get_solid(lev, x + 1, y)) ||
-            (get_solid(lev, x, y) && get_solid(lev, x - 1, y) &&
-             get_solid(lev, x + 1, y) && !get_solid(lev, x, y - 1) &&
-             !get_solid(lev, x, y + 1))) {
-            set_tile(lev, x, y, TILE_GRATE);
-            n_grates++;
+    // light
+    set_base_light(lev, 3);
+
+    // a corner for the up stair, the other for the shrine
+    int st_x, st_x0, st_x1, sh_x, sh_x0, sh_x1;
+    int st_y, st_y0, st_y1, sh_y, sh_y0, sh_y1;
+    if (rand() % 2) {
+        st_x0 = 1;
+        st_x1 = w / 2 - w / 5;
+        sh_x0 = w / 2 + w / 5;
+        sh_x1 = w;
+    } else {
+        sh_x0 = 1;
+        sh_x1 = w / 2 - w / 5;
+        st_x0 = w / 2 + w / 5;
+        st_x1 = w;
+    }
+    if (rand() % 2) {
+        st_y0 = 1;
+        st_y1 = h / 2 - w / 5;
+        sh_y0 = h / 2 + w / 5;
+        sh_y1 = h;
+    } else {
+        sh_y0 = 1;
+        sh_y1 = h / 2 - w / 5;
+        st_y0 = h / 2 + w / 5;
+        st_y1 = h;
+    }
+
+    // stairs up
+    st_x = -1;
+    st_y = -1;
+    while (get_solid_or_occupied(lev, st_x, st_y)) {
+        st_x = RAND_RANGE(st_x0, st_x1);
+        st_y = RAND_RANGE(st_y0, st_y1);
+    }
+    insert_stairs(lev, st_x, st_y, -1, -1);
+
+    // shrine (sh_xy are the center coordiantes)
+    sh_x = -1;
+    sh_y = -1;
+    while (!rect_in_range((rect){sh_x - 6, sh_y - 6, 13, 13}, w, h)) {
+        sh_x = RAND_RANGE(sh_x0, sh_x1);
+        sh_y = RAND_RANGE(sh_y0, sh_y1);
+    }
+    draw_room(lev, (rect){sh_x - 5, sh_y - 5, 11, 11}, tile_floor, tile_floor);
+    draw_fancy_shrine(lev, sh_x - 3, sh_y - 3, STF_MOUS);
+
+    // some random grates and passages
+    // n_rooms è circa w*h/9
+    connect_distant(lev, w * h / 36, (w + h) / 4, tile_floor);
+    insert_random_grates(lev, w * h / 36);
+    insert_random_lights(lev, w * h / 36, 5, 10);
+
+    printf("    done with the mazy rooms!\n");
+    return lev;
+}
+
+level *generate_maze_level(int w, int h)
+{
+    int tile_wall  = TILE_WALL_STONE;
+    int tile_floor = TILE_GRASS;
+
+    printf("generating maze level...");
+    level *lev = new_level(w, h);
+    // borders of the level
+
+    bool tiles[w * h];
+    for (int i = 0; i < w * h; i++)
+        tiles[i] = 0;
+    generate_maze_dicotomic(tiles, w, 1, (rect){1, 1, w - 2, h - 2});
+
+    for (int i = 0; i < w; i++) {
+        for (int j = 0; j < h; j++) {
+            if (i == 0 || j == 0 || i == w - 1 || j == h - 1)
+                lev->tiles[i + j * w] = tile_wall;
+            else if (tiles[i + j * w] == 0)
+                lev->tiles[i + j * w] = tile_floor;
+            else if (tiles[i + j * w] == 1)
+                lev->tiles[i + j * w] = tile_wall;
         }
-        iter1++;
     }
 
-    insert_random_stairs(lev);
-
-    printf("    done! %d rooms. %d connections in %d iterations\n", n_rooms,
-           num_connections, iter1);
+    printf("    done with the maze!");
     return lev;
 }

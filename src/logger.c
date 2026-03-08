@@ -5,6 +5,14 @@ static struct log_handler lh = {0, {{0}}};
 #define SHOW_LOG_RESET 6
 static int show_log_counter = SHOW_LOG_RESET;
 
+void reset_logger()
+{
+    lh.latest = 0;
+    for (int i = 0; i < LOG_MAX_MESSAGES; i++) {
+        strcpy(lh.messages[i], "");
+    }
+}
+
 void new_message(const char *mes)
 {
     show_log_counter = SHOW_LOG_RESET;
